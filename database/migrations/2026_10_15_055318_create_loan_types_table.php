@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+
+    protected $primaryKey = 'loan_type_id';
+
+    public function up(): void
+    {
+        Schema::create('loan_types', function (Blueprint $table) {
+            $table->id('loan_type_id')->primary();
+            $table->string('loan_type_name');
+            $table->text('description')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('loan_types');
+    }
+};
