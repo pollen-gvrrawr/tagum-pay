@@ -7,12 +7,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
 
-    protected $primaryKey = 'loan_type_id';
-
     public function up(): void
     {
         Schema::create('loan_types', function (Blueprint $table) {
-            $table->id('loan_type_id')->primary();
+            $table->id('loan_type_id');
             $table->string('loan_type_name');
             $table->text('description')->nullable();
             $table->timestamps();

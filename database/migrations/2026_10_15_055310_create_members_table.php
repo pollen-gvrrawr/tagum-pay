@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('members', function (Blueprint $table) {
-            $table->id("member_id")->primary();
+            $table->id("member_id");
+            // not all members are users, so user_id can be null
+            $table->foreignId("user_id")->nullable()->unique()->constrained("users", "user_id")->nullOnDelete();
             $table->string("first_name");
             $table->string("middle_name")->nullable();
             $table->string("last_name");

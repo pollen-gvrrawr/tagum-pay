@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('logs', function (Blueprint $table) {
-            $table->id("log_id")->primary();
+            $table->id("log_id");
             $table->foreignId("user_id")->constrained("users", "user_id");
             $table->string("action");
             $table->timestamp("date");
