@@ -7,5 +7,6 @@ use Illuminate\Database\Eloquent\Model;
 class Member extends Model
 {
     protected $table = "members";
-    protected $fillable = ["first_name", "middle_name", "last_name", "contact_no", "house_no", "street", "barangay", "city", "province", "zip_code", "acc_status"];
+    protected $primaryKey = "member_id";
+    protected $fillable = ["user_id", "first_name", "middle_name", "last_name", "contact_no", "house_no", "street", "barangay", "city", "province", "zip_code", "acc_status"];
 }
