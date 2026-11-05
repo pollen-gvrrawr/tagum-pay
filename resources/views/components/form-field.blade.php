@@ -6,7 +6,6 @@
     'hint' => null,
 ])
 
-{{-- Label + input + hint + error message for a single form field. Extra attributes go on the <input>. --}}
 <div>
     <x-label :for="$name" :value="$label" :required="$required" />
     <x-input

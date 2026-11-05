@@ -1,11 +1,6 @@
 @props(['heading', 'subheading' => null, 'wide' => false])
 
-{{--
-    Split-screen layout for the login and registration pages.
-    Left: brand panel (large screens only). Right: the form.
---}}
 <div class="min-h-screen lg:grid lg:grid-cols-12">
-    {{-- Brand panel --}}
     <aside class="relative hidden overflow-hidden bg-brand-900 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:col-span-5 xl:col-span-4 p-10 xl:p-12">
         <div class="absolute -right-24 -top-24 size-80 rounded-full bg-brand-700/60" aria-hidden="true"></div>
         <div class="absolute -bottom-32 -left-20 size-96 rounded-full border-[40px] border-brand-800" aria-hidden="true"></div>
@@ -38,7 +33,6 @@
         <p class="relative text-xs text-brand-200/80">&copy; {{ date('Y') }} TagumPay Lending Cooperative</p>
     </aside>
 
-    {{-- Form panel --}}
     <main class="flex min-h-screen items-start justify-center px-4 py-10 sm:px-6 lg:col-span-7 xl:col-span-8 lg:items-center lg:px-10">
         <div class="w-full {{ $wide ? 'max-w-2xl' : 'max-w-md' }}">
             <div class="mb-8 lg:hidden">

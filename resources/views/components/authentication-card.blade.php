@@ -1,4 +1,3 @@
-{{-- Centered card used by forgot/reset password, 2FA, and confirm-password screens --}}
 <div class="min-h-screen flex flex-col justify-center items-center px-4 py-10 bg-gray-50">
     <div>
         {{ $logo }}
