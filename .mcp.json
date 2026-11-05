@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase-tagum": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=nthgytlwqmsucsmrnynn&read_only=true"
+    }
+  }
+}
