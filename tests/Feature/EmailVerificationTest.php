@@ -2,9 +2,38 @@
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
+
+test('new members must verify their email before seeing the dashboard', function () {
+    Notification::fake();
+
+    $this->post('/register', [
+        'first_name' => 'Juan',
+        'last_name' => 'Dela Cruz',
+        'contact_no' => '09171234567',
+        'house_no' => '12',
+        'street' => 'Rizal Street',
+        'barangay' => 'Magugpo Poblacion',
+        'city' => 'Tagum City',
+        'province' => 'Davao del Norte',
+        'zip_code' => '8100',
+        'username' => 'juandc',
+        'email' => 'juan@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $user = User::where('username', 'juandc')->firstOrFail();
+
+    expect($user->hasVerifiedEmail())->toBeFalse();
+    Notification::assertSentTo($user, VerifyEmail::class);
+
+    $this->get('/dashboard')->assertRedirect(route('verification.notice', absolute: false));
+});
 
 test('email verification screen can be rendered', function () {
     $user = User::factory()->withPersonalTeam()->create([
@@ -28,7 +57,7 @@ test('email can be verified', function () {
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
         now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)]
+        ['id' => $user->user_id, 'hash' => sha1($user->email)]
     );
 
     $response = $this->actingAs($user)->get($verificationUrl);
@@ -49,7 +78,7 @@ test('email can not verified with invalid hash', function () {
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
         now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1('wrong-email')]
+        ['id' => $user->user_id, 'hash' => sha1('wrong-email')]
     );
 
     $this->actingAs($user)->get($verificationUrl);

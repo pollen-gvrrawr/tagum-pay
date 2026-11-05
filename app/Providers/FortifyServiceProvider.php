@@ -2,12 +2,14 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\AuthenticateUser;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -29,6 +31,15 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Log in with username OR email (see app/Actions/Fortify/AuthenticateUser.php).
+        Fortify::authenticateUsing(new AuthenticateUser);
+
+        // "Confirm password" screens (e.g. before enabling 2FA). Fortify's default
+        // looks up $user->login, which doesn't exist, so check the hash directly.
+        Fortify::confirmPasswordsUsing(
+            fn ($user, ?string $password) => $password !== null && Hash::check($password, $user->password)
+        );
+
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);

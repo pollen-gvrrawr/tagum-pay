@@ -9,7 +9,8 @@ test('current profile information is available', function () {
 
     $component = Livewire::test(UpdateProfileInformationForm::class);
 
-    expect($component->state['name'])->toEqual($user->name);
+    expect($component->state['first_name'])->toEqual($user->first_name);
+    expect($component->state['username'])->toEqual($user->username);
     expect($component->state['email'])->toEqual($user->email);
 });
 
@@ -17,10 +18,33 @@ test('profile information can be updated', function () {
     $this->actingAs($user = User::factory()->create());
 
     Livewire::test(UpdateProfileInformationForm::class)
-        ->set('state', ['name' => 'Test Name', 'email' => 'test@example.com'])
-        ->call('updateProfileInformation');
+        ->set('state', [
+            'first_name' => 'Maria',
+            'middle_name' => null,
+            'last_name' => 'Clara',
+            'username' => 'MariaClara',
+            'email' => 'test@example.com',
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
 
     expect($user->fresh())
-        ->name->toEqual('Test Name')
+        ->name->toEqual('Maria Clara')
+        ->username->toEqual('mariaclara')
         ->email->toEqual('test@example.com');
+});
+
+test('profile username must be unique', function () {
+    User::factory()->create(['username' => 'taken']);
+    $this->actingAs($user = User::factory()->create());
+
+    Livewire::test(UpdateProfileInformationForm::class)
+        ->set('state', [
+            'first_name' => $user->first_name,
+            'last_name' => $user->last_name,
+            'username' => 'taken',
+            'email' => $user->email,
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasErrors(['username']);
 });
