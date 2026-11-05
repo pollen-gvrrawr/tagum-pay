@@ -43,6 +43,17 @@ test('username login is case-insensitive', function () {
     $this->assertAuthenticatedAs($user);
 });
 
+test('accounts stored in mixed case can log in', function (string $login) {
+    $user = User::factory()->create(['username' => 'JuanDC', 'email' => 'Juan@Example.com']);
+
+    $this->post('/login', [
+        'login' => $login,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticatedAs($user);
+})->with(['JuanDC', 'juandc', 'Juan@Example.com', 'juan@example.com']);
+
 test('users cannot authenticate with invalid password', function () {
     $user = User::factory()->create();
 

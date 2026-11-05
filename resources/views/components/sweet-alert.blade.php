@@ -1,18 +1,5 @@
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-@session('success')
-    <script>
-        Swal.fire({
-            position: "center",
-            icon: "success",
-            title: @js($value),
-            showConfirmButton: false,
-            timer: 1500
-        });
-    </script>
-@endsession
-
 @if ($errors->any())
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         Swal.fire({
             position: "center",

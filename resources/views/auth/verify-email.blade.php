@@ -42,6 +42,4 @@
             </div>
         </div>
     </x-authentication-card>
-
-    <x-sweet-alert />
 </x-guest-layout>

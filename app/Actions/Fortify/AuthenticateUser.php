@@ -22,7 +22,8 @@ class AuthenticateUser
 
         $field = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
-        $user = User::where($field, $login)->first();
+        // Accounts may be stored in mixed case, so compare in lowercase.
+        $user = User::whereRaw("LOWER({$field}) = ?", [mb_strtolower($login)])->first();
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             return null;

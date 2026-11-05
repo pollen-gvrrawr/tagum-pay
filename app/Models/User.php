@@ -66,6 +66,16 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * Get the member profile (contact and address) linked to this account.
+     *
+     * @return HasOne<Member, $this>
+     */
+    public function member(): HasOne
+    {
+        return $this->hasOne(Member::class, 'user_id', 'user_id');
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -97,13 +107,5 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isActive(): bool
     {
         return $this->acc_status === 'active';
-    }
-
-    /**
-     * The member record linked to this account (only for role = member).
-     */
-    public function member(): HasOne
-    {
-        return $this->hasOne(Member::class, 'user_id', 'user_id');
     }
 }
