@@ -53,23 +53,42 @@
         @endif
 
         <!-- Name -->
+        <div class="col-span-6 sm:col-span-2">
+            <x-label for="first_name" value="{{ __('First name') }}" />
+            <x-input id="first_name" type="text" class="mt-1 block w-full" wire:model="state.first_name" required autocomplete="given-name" />
+            <x-input-error for="first_name" class="mt-2" />
+        </div>
+
+        <div class="col-span-6 sm:col-span-2">
+            <x-label for="middle_name" value="{{ __('Middle name') }}" />
+            <x-input id="middle_name" type="text" class="mt-1 block w-full" wire:model="state.middle_name" autocomplete="additional-name" />
+            <x-input-error for="middle_name" class="mt-2" />
+        </div>
+
+        <div class="col-span-6 sm:col-span-2">
+            <x-label for="last_name" value="{{ __('Last name') }}" />
+            <x-input id="last_name" type="text" class="mt-1 block w-full" wire:model="state.last_name" required autocomplete="family-name" />
+            <x-input-error for="last_name" class="mt-2" />
+        </div>
+
+        <!-- Username -->
         <div class="col-span-6 sm:col-span-4">
-            <x-label for="name" value="{{ __('Name') }}" />
-            <x-input id="name" type="text" class="mt-1 block w-full" wire:model="state.name" required autocomplete="name" />
-            <x-input-error for="name" class="mt-2" />
+            <x-label for="username" value="{{ __('Username') }}" />
+            <x-input id="username" type="text" class="mt-1 block w-full" wire:model="state.username" required autocomplete="username" autocapitalize="none" />
+            <x-input-error for="username" class="mt-2" />
         </div>
 
         <!-- Email -->
         <div class="col-span-6 sm:col-span-4">
             <x-label for="email" value="{{ __('Email') }}" />
-            <x-input id="email" type="email" class="mt-1 block w-full" wire:model="state.email" required autocomplete="username" />
+            <x-input id="email" type="email" class="mt-1 block w-full" wire:model="state.email" required autocomplete="email" />
             <x-input-error for="email" class="mt-2" />
 
             @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::emailVerification()) && ! $this->user->hasVerifiedEmail())
                 <p class="text-sm mt-2">
                     {{ __('Your email address is unverified.') }}
 
-                    <button type="button" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" wire:click.prevent="sendEmailVerification">
+                    <button type="button" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500" wire:click.prevent="sendEmailVerification">
                         {{ __('Click here to re-send the verification email.') }}
                     </button>
                 </p>

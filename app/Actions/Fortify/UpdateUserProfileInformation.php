@@ -17,40 +17,52 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update(User $user, array $input): void
     {
+        foreach (['username', 'email'] as $key) {
+            if (isset($input[$key]) && is_string($input[$key])) {
+                $input[$key] = mb_strtolower(trim($input[$key]));
+            }
+        }
+
+        $name = ['required', 'string', 'max:100', 'regex:/^[\pL\s.\'-]+$/u'];
+
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'first_name' => $name,
+            'middle_name' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\s.\'-]+$/u'],
+            'last_name' => $name,
+            'username' => ['required', 'string', 'min:4', 'max:30', 'alpha_dash:ascii',
+                Rule::unique('users', 'username')->ignore($user->user_id, 'user_id')],
+            'email' => ['required', 'email', 'max:255',
+                Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
+        ], [
+            'username.unique' => 'That username is already taken.',
+            'email.unique' => 'An account with this email already exists.',
         ])->validateWithBag('updateProfileInformation');
 
         if (isset($input['photo'])) {
             $user->updateProfilePhoto($input['photo']);
         }
 
-        if ($input['email'] !== $user->email &&
-            $user instanceof MustVerifyEmail) {
-            $this->updateVerifiedUser($user, $input);
-        } else {
-            $user->forceFill([
-                'name' => $input['name'],
-                'email' => $input['email'],
-            ])->save();
-        }
-    }
-
-    /**
-     * Update the given verified user's profile information.
-     *
-     * @param  array<string, string>  $input
-     */
-    protected function updateVerifiedUser(User $user, array $input): void
-    {
-        $user->forceFill([
-            'name' => $input['name'],
+        $attributes = [
+            'first_name' => $input['first_name'],
+            'middle_name' => $input['middle_name'] ?? null,
+            'last_name' => $input['last_name'],
+            'username' => $input['username'],
             'email' => $input['email'],
-            'email_verified_at' => null,
-        ])->save();
+        ];
 
-        $user->sendEmailVerificationNotification();
+        if ($input['email'] !== $user->email && $user instanceof MustVerifyEmail) {
+            $user->forceFill($attributes + ['email_verified_at' => null])->save();
+            $user->sendEmailVerificationNotification();
+        } else {
+            $user->forceFill($attributes)->save();
+        }
+
+        // Keep the linked member record's name in sync.
+        $user->member?->update([
+            'first_name' => $attributes['first_name'],
+            'middle_name' => $attributes['middle_name'],
+            'last_name' => $attributes['last_name'],
+        ]);
     }
 }

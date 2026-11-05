@@ -2,16 +2,18 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
 
@@ -23,6 +25,7 @@ class User extends Authenticatable
     use TwoFactorAuthenticatable;
 
     protected $table = 'users';
+
     protected $primaryKey = 'user_id';
 
     /**
@@ -73,5 +76,34 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * Full name built from first name, middle initial, and last name.
+     * Jetstream's views and default avatar read `$user->name`, so this
+     * keeps them working even though the table has no `name` column.
+     */
+    protected function name(): Attribute
+    {
+        return Attribute::get(function () {
+            $middleInitial = $this->middle_name ? mb_substr($this->middle_name, 0, 1).'.' : null;
+
+            return collect([$this->first_name, $middleInitial, $this->last_name])
+                ->filter()
+                ->implode(' ');
+        });
+    }
+
+    public function isActive(): bool
+    {
+        return $this->acc_status === 'active';
+    }
+
+    /**
+     * The member record linked to this account (only for role = member).
+     */
+    public function member(): HasOne
+    {
+        return $this->hasOne(Member::class, 'user_id', 'user_id');
     }
 }
