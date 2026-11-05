@@ -18,24 +18,12 @@ use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Log in with username OR email (see app/Actions/Fortify/AuthenticateUser.php).
         Fortify::authenticateUsing(new AuthenticateUser);
 
-        // "Confirm password" screens (e.g. before enabling 2FA). Fortify's default
-        // looks up $user->login, which doesn't exist, so check the hash directly.
         Fortify::confirmPasswordsUsing(
             fn ($user, ?string $password) => $password !== null && Hash::check($password, $user->password)
         );
