@@ -116,6 +116,14 @@ test('login is blocked after too many failed attempts', function () {
     $this->assertGuest();
 });
 
+test('logging out redirects to the login page', function () {
+    $this->actingAs(User::factory()->create())
+        ->post('/logout')
+        ->assertRedirect('/login');
+
+    $this->assertGuest();
+});
+
 test('login fields are required', function () {
     $this->post('/login', ['login' => '', 'password' => ''])
         ->assertSessionHasErrors([
