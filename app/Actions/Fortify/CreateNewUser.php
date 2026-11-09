@@ -67,7 +67,6 @@ class CreateNewUser implements CreatesNewUsers
                 'city' => $input['city'],
                 'province' => $input['province'],
                 'zip_code' => $input['zip_code'],
-                'acc_status' => 'active',
             ]);
 
             return $user;

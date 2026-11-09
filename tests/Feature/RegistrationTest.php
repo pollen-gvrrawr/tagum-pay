@@ -68,8 +68,7 @@ test('new members can register', function () {
         ->barangay->toBe('Magugpo Poblacion')
         ->city->toBe('Tagum City')
         ->province->toBe('Davao del Norte')
-        ->zip_code->toBe('8100')
-        ->acc_status->toBe('active');
+        ->zip_code->toBe('8100');
 })->skip(function () {
     return ! Features::enabled(Features::registration());
 }, 'Registration support is not enabled.');

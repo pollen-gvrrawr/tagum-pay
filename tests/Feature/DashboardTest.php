@@ -2,19 +2,40 @@
 
 use App\Models\User;
 
-test('each role sees its own dashboard cards', function (string $role, string $visibleCard, string $hiddenCard) {
+test('each role sees its own dashboard', function (string $role, string $visibleText, string $hiddenText) {
     $user = User::factory()->create(['role' => $role]);
 
     $this->actingAs($user)
         ->get('/dashboard')
         ->assertOk()
-        ->assertSee($visibleCard)
-        ->assertDontSee($hiddenCard);
+        ->assertSee($visibleText)
+        ->assertDontSee($hiddenText);
 })->with([
-    'admin' => ['admin', 'Activity logs', 'Apply for a loan'],
-    'employee' => ['employee', 'Review applications', 'Activity logs'],
-    'member' => ['member', 'Apply for a loan', 'Manage users'],
+    'admin' => ['admin', 'Admin Dashboard', 'Apply for a loan'],
+    'employee' => ['employee', 'Employee Dashboard', 'Admin Dashboard'],
+    'member' => ['member', 'Apply for a loan', 'Pending Applications'],
 ]);
+
+test('admin dashboard shows the summary cards and the full sidebar', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee(['Total Members', 'Active Loans', 'Pending Applications', 'Total Collected', 'Outstanding Balance', 'System Users'])
+        ->assertSee(['Members', 'Loans', 'Loan Types', 'Payments', 'Users', 'Logs']);
+});
+
+test('employee sidebar has no Users or Logs links', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+
+    $this->actingAs($employee)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertSee(['Members', 'Loans', 'Loan Types', 'Payments'])
+        ->assertDontSee(['Administration', 'System Users', '>Users<', '>Logs<'], false)
+        ->assertDontSeeText('Logs');
+});
 
 test('guest pages render exactly one doctype', function (string $path) {
     expect(substr_count($this->get($path)->assertOk()->getContent(), '<!DOCTYPE html>'))->toBe(1);
@@ -25,6 +46,12 @@ test('logged in pages render exactly one doctype', function (string $path) {
 
     expect(substr_count($response->getContent(), '<!DOCTYPE html>'))->toBe(1);
 })->with(['/dashboard', '/user/profile', '/user/confirm-password']);
+
+test('admin and employee dashboards render exactly one doctype', function (string $role) {
+    $response = $this->actingAs(User::factory()->create(['role' => $role]))->get('/dashboard')->assertOk();
+
+    expect(substr_count($response->getContent(), '<!DOCTYPE html>'))->toBe(1);
+})->with(['admin', 'employee']);
 
 test('the seeder creates one verified account per role and can run twice', function () {
     $this->seed();
