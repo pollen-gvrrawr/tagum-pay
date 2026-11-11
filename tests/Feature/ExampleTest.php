@@ -11,5 +11,5 @@ it('sends logged in users from the home page to the dashboard', function () {
         ->followingRedirects()
         ->get('/')
         ->assertOk()
-        ->assertSee('What you can do');
+        ->assertSee('My Loans');
 });

@@ -29,7 +29,7 @@ test('members page lists members with their contact, address, and account', func
     $member = createMember();
 
     $this->actingAs($admin)
-        ->get('/members')
+        ->get('/admin/members')
         ->assertOk()
         ->assertSee('Date Joined')
         ->assertSee('Juan')
@@ -44,7 +44,7 @@ test('members page shows a message when there are no members', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
     $this->actingAs($admin)
-        ->get('/members')
+        ->get('/admin/members')
         ->assertOk()
         ->assertSee('No members found.');
 });
@@ -68,7 +68,7 @@ test('loan types page lists each loan type with how many loans use it', function
         ]);
     }
 
-    $response = $this->actingAs($admin)->get('/loan-types');
+    $response = $this->actingAs($admin)->get('/admin/loan-types');
 
     $response->assertOk()
         ->assertSee('Tuition Fee Loan')
@@ -85,7 +85,7 @@ test('loan types page shows a message when there are no loan types', function ()
     $admin = User::factory()->create(['role' => 'admin']);
 
     $this->actingAs($admin)
-        ->get('/loan-types')
+        ->get('/admin/loan-types')
         ->assertOk()
         ->assertSee('No loan types found.');
 });
@@ -94,20 +94,35 @@ test('sidebar links to the members and loan types pages for admins and employees
     $user = User::factory()->create(['role' => $role]);
 
     $this->actingAs($user)
-        ->get('/dashboard')
-        ->assertSee(route('members.index'))
-        ->assertSee(route('loan-types.index'));
+        ->get("/{$role}/dashboard")
+        ->assertSee(route("{$role}.members.index"))
+        ->assertSee(route("{$role}.loan-types.index"));
 })->with(['admin', 'employee']);
 
-test('employees can open the members and loan types pages', function (string $path) {
+test('employees see the same members and loan types tables', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    createMember();
+    LoanType::create(['loan_type_name' => 'Tuition Fee Loan']);
+
+    $this->actingAs($employee)->get('/employee/members')->assertOk()->assertSee('Magugpo Poblacion');
+    $this->actingAs($employee)->get('/employee/loan-types')->assertOk()->assertSee('Tuition Fee Loan');
+});
+
+test('members cannot open the members and loan types pages', function (string $path) {
+    $member = User::factory()->create(['role' => 'member']);
+
+    $this->actingAs($member)->get($path)->assertForbidden();
+})->with(['/admin/members', '/admin/loan-types', '/employee/members', '/employee/loan-types']);
+
+test('employees cannot open the admin pages', function (string $path) {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get($path)->assertOk();
-})->with(['/members', '/loan-types']);
+    $this->actingAs($employee)->get($path)->assertForbidden();
+})->with(['/admin/members', '/admin/loan-types']);
 
 test('guests are redirected to login', function (string $path) {
     $this->get($path)->assertRedirect('/login');
-})->with(['/members', '/loan-types']);
+})->with(['/admin/members', '/admin/loan-types', '/employee/members', '/employee/loan-types']);
 
 test('members and loan types pages show 10 rows per page', function () {
     $admin = User::factory()->create(['role' => 'admin']);
@@ -117,9 +132,9 @@ test('members and loan types pages show 10 rows per page', function () {
         LoanType::create(['loan_type_name' => 'Loan Type '.$i]);
     }
 
-    $this->actingAs($admin)->get('/members')->assertOk()->assertSee('Member10')->assertDontSee('Member11');
-    $this->actingAs($admin)->get('/members?page=2')->assertOk()->assertSee('Member11');
+    $this->actingAs($admin)->get('/admin/members')->assertOk()->assertSee('Member10')->assertDontSee('Member11');
+    $this->actingAs($admin)->get('/admin/members?page=2')->assertOk()->assertSee('Member11');
 
-    $this->actingAs($admin)->get('/loan-types')->assertOk()->assertSee('Loan Type 10')->assertDontSee('Loan Type 11');
-    $this->actingAs($admin)->get('/loan-types?page=2')->assertOk()->assertSee('Loan Type 11');
+    $this->actingAs($admin)->get('/admin/loan-types')->assertOk()->assertSee('Loan Type 10')->assertDontSee('Loan Type 11');
+    $this->actingAs($admin)->get('/admin/loan-types?page=2')->assertOk()->assertSee('Loan Type 11');
 });

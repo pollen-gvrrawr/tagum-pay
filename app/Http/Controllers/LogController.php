@@ -13,6 +13,6 @@ class LogController extends Controller
         $logs = Log::orderBy('date', 'desc')->paginate(10);
         $users = User::all();
 
-        return view('logs.index', compact('logs', 'users'));
+        return view('admin.logs.index', compact('logs', 'users'));
     }
 }

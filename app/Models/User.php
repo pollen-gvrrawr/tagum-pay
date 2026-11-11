@@ -109,4 +109,21 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->acc_status === 'active';
     }
+
+    /**
+     * Check if the user's role is one of the given roles.
+     */
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    /**
+     * Name of the dashboard route for this user's role, e.g. `admin.dashboard`.
+     * Returns null for an unknown role.
+     */
+    public function dashboardRouteName(): ?string
+    {
+        return $this->hasRole('admin', 'employee', 'member') ? $this->role.'.dashboard' : null;
+    }
 }
