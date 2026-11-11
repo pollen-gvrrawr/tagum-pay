@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\LoanTypeController;
 use App\Http\Controllers\LogController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberLoanController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -25,25 +28,27 @@ Route::middleware([
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
-        Route::get('/members', [MemberController::class, 'index'])->name('members.index');
-        Route::view('/loans', 'admin.loans.index')->name('loans.index');
+        Route::resource('members', MemberController::class);
+        Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
         Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
-        Route::view('/payments', 'admin.payments.index')->name('payments.index');
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/logs', [LogController::class, 'index'])->name('logs.index');
     });
 
     Route::middleware('role:employee')->prefix('employee')->name('employee.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
-        Route::get('/members', [MemberController::class, 'index'])->name('members.index');
-        Route::view('/loans', 'employee.loans.index')->name('loans.index');
+        Route::resource('members', MemberController::class);
+        Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
         Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
-        Route::view('/payments', 'employee.payments.index')->name('payments.index');
+        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     });
 
     Route::middleware('role:member')->prefix('member')->name('member.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'member'])->name('dashboard');
-        Route::view('/loans', 'member.loans.index')->name('loans.index');
-        Route::view('/loans/apply', 'member.loans.create')->name('loans.create');
+        Route::get('/loans', [MemberLoanController::class, 'index'])->name('loans.index');
+        Route::get('/loans/apply', [MemberLoanController::class, 'create'])->name('loans.create');
+        Route::post('/loans', [MemberLoanController::class, 'store'])->name('loans.store');
+        Route::post('/loans/{loan}/payments', [MemberLoanController::class, 'pay'])->name('loans.payments.store');
     });
 });

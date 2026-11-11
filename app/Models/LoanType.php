@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\LoanTypeFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class LoanType extends Model
 {
+    /** @use HasFactory<LoanTypeFactory> */
+    use HasFactory;
+
     protected $table = 'loan_types';
+
     protected $primaryKey = 'loan_type_id';
 
     protected $fillable = [
