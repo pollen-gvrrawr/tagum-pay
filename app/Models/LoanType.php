@@ -13,4 +13,10 @@ class LoanType extends Model
         'loan_type_name',
         'description',
     ];
+
+    // loans that use this loan type
+    public function loans()
+    {
+        return $this->hasMany(Loan::class, 'loan_type_id', 'loan_type_id');
+    }
 }
