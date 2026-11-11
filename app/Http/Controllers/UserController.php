@@ -10,6 +10,6 @@ class UserController extends Controller
     {
         $users = User::orderBy('user_id')->paginate(10);
 
-        return view('users.index', compact('users'));
+        return view('admin.users.index', compact('users'));
     }
 }
