@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Loan;
 use App\Models\LoanType;
+use App\Models\Log;
 use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,13 +23,17 @@ class PaymentController extends Controller
         'status' => ['loans.status'],
     ];
 
-    // every payment, filtered by loan type, loan status, and the week, month, or year
+    // every payment, filtered by borrower name, loan type, loan status, and the week, month, or year
     // it was paid, and sorted by any column; summary cards sit above the table
     public function index(Request $request)
     {
         // bad values in the URL are ignored, so a mistyped link still shows the table
         $loanTypeId = ctype_digit((string) $request->loan_type) ? $request->loan_type : null;
         $status = in_array($request->status, Loan::STATUSES) ? $request->status : null;
+
+        // LOWER() on both sides makes the name search ignore upper and lower case
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
 
         $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'payment_date';
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'desc';
@@ -61,6 +66,11 @@ class PaymentController extends Controller
                 'members.last_name as borrower_last_name',
                 'loan_types.loan_type_name'
             )
+            // the first name, last name, or whole name, e.g. "juan" or "juan dela cruz"
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(members.first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(members.first_name || ' ' || members.last_name) LIKE ?", [$searchWord])))
             ->when($loanTypeId, fn ($query) => $query->where('loans.loan_type_id', $loanTypeId))
             ->when($status, fn ($query) => $query->where('loans.status', $status))
             ->when($periodRange, fn ($query) => $query
@@ -101,5 +111,193 @@ class PaymentController extends Controller
             'awaitingApprovalAmount',
             'awaitingApprovalCount'
         ));
+    }
+
+    // the record payment form, it lists the approved loans that still have money owed
+    public function create(Request $request)
+    {
+        $payment = new Payment;
+
+        // joined so the loan list can show the borrower and loan type
+        $loans = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select(
+                'loans.*',
+                'members.first_name as borrower_first_name',
+                'members.last_name as borrower_last_name',
+                'loan_types.loan_type_name'
+            )
+            ->where('loans.status', 'approved')
+            ->where('loans.outstanding_balance', '>', 0)
+            ->orderBy('loans.loan_id')
+            ->get();
+
+        // ?loan=5 picks loan #5 in the list
+        $selectedLoanId = $request->loan;
+
+        return view(Auth::user()->role.'.payments.create', compact('payment', 'loans', 'selectedLoanId'));
+    }
+
+    // save a new payment and take it off the loan's balance
+    public function store(Request $request)
+    {
+        $inputs = $request->validate([
+            'loan_id' => ['required', 'integer', 'exists:loans,loan_id'],
+            'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
+            'payment_date' => ['required', 'date', 'before_or_equal:today'],
+        ], $this->messages());
+
+        $loan = Loan::find($inputs['loan_id']);
+
+        if (! $loan->canReceivePayment()) {
+            return redirect()->back()
+                ->withErrors(['loan_id' => 'Only approved loans with a remaining balance can receive payments.'])
+                ->withInput();
+        }
+
+        $paymentAmount = round($inputs['payment_amount'], 2);
+
+        if ($paymentAmount > $loan->outstanding_balance) {
+            return redirect()->back()
+                ->withErrors(['payment_amount' => 'The payment cannot be more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.'])
+                ->withInput();
+        }
+
+        $payment = Payment::create([
+            'loan_id' => $loan->loan_id,
+            'payment_amount' => $paymentAmount,
+            'payment_date' => $inputs['payment_date'],
+        ]);
+
+        $remainingBalance = round($loan->outstanding_balance - $paymentAmount, 2);
+
+        if ($remainingBalance <= 0) {
+            $status = 'paid';
+        } else {
+            $status = 'approved';
+        }
+
+        $loan->update([
+            'outstanding_balance' => $remainingBalance,
+            'status' => $status,
+        ]);
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Recorded payment #{$payment->payment_id} of ₱".number_format($paymentAmount, 2)." on loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        if ($status == 'paid') {
+            return redirect()->route(Auth::user()->role.'.payments.index')
+                ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} is now fully paid.");
+        }
+
+        return redirect()->route(Auth::user()->role.'.payments.index')
+            ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} has ₱".number_format($remainingBalance, 2).' left to pay.');
+    }
+
+    // the edit payment form, the loan of a payment cannot be changed
+    public function edit(Payment $payment)
+    {
+        $loan = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select(
+                'loans.*',
+                'members.first_name as borrower_first_name',
+                'members.last_name as borrower_last_name',
+                'loan_types.loan_type_name'
+            )
+            ->where('loans.loan_id', $payment->loan_id)
+            ->first();
+
+        return view(Auth::user()->role.'.payments.edit', compact('payment', 'loan'));
+    }
+
+    // change a payment's amount or date and fix the loan's balance to match
+    public function update(Request $request, Payment $payment)
+    {
+        $inputs = $request->validate([
+            'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
+            'payment_date' => ['required', 'date', 'before_or_equal:today'],
+        ], $this->messages());
+
+        $loan = Loan::find($payment->loan_id);
+
+        // the old payment is given back first, so this is the most the new payment can be
+        $balanceBeforePayment = round($loan->outstanding_balance + $payment->payment_amount, 2);
+        $paymentAmount = round($inputs['payment_amount'], 2);
+
+        if ($paymentAmount > $balanceBeforePayment) {
+            return redirect()->back()
+                ->withErrors(['payment_amount' => 'The payment cannot be more than ₱'.number_format($balanceBeforePayment, 2).', the balance of loan #'.$loan->loan_id.' before this payment.'])
+                ->withInput();
+        }
+
+        $payment->update([
+            'payment_amount' => $paymentAmount,
+            'payment_date' => $inputs['payment_date'],
+        ]);
+
+        $remainingBalance = round($balanceBeforePayment - $paymentAmount, 2);
+
+        if ($remainingBalance <= 0) {
+            $status = 'paid';
+        } else {
+            $status = 'approved';
+        }
+
+        $loan->update([
+            'outstanding_balance' => $remainingBalance,
+            'status' => $status,
+        ]);
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Updated payment #{$payment->payment_id} on loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.payments.index')
+            ->with('status', "Payment #{$payment->payment_id} was saved. Loan #{$loan->loan_id} now has ₱".number_format($remainingBalance, 2).' left to pay.');
+    }
+
+    // delete a payment and add its amount back to the loan's balance
+    public function destroy(Payment $payment)
+    {
+        $loan = Loan::find($payment->loan_id);
+
+        // money is owed again, so a paid loan goes back to approved
+        $loan->update([
+            'outstanding_balance' => round($loan->outstanding_balance + $payment->payment_amount, 2),
+            'status' => 'approved',
+        ]);
+
+        $payment->delete();
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Deleted payment #{$payment->payment_id} (₱".number_format($payment->payment_amount, 2).") on loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.payments.index')
+            ->with('status', "Payment #{$payment->payment_id} was deleted. ₱".number_format($payment->payment_amount, 2)." was added back to loan #{$loan->loan_id}.");
+    }
+
+    // error messages for the record and edit payment forms
+    private function messages()
+    {
+        return [
+            'loan_id.required' => 'Please choose a loan.',
+            'loan_id.exists' => 'Please choose a loan from the list.',
+            'payment_amount.required' => 'Please enter the payment amount.',
+            'payment_amount.numeric' => 'The payment amount must be a number.',
+            'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
+            'payment_amount.min' => 'The payment must be more than ₱0.',
+            'payment_date.required' => 'Please enter the payment date.',
+            'payment_date.date' => 'Please enter a valid payment date.',
+            'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
+        ];
     }
 }

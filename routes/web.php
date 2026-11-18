@@ -31,7 +31,7 @@ Route::middleware([
         Route::resource('members', MemberController::class);
         Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
         Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
-        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::resource('payments', PaymentController::class)->except(['show']);
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/logs', [LogController::class, 'index'])->name('logs.index');
     });
@@ -41,7 +41,7 @@ Route::middleware([
         Route::resource('members', MemberController::class);
         Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
         Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
-        Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+        Route::resource('payments', PaymentController::class)->except(['show']);
     });
 
     Route::middleware('role:member')->prefix('member')->name('member.')->group(function () {

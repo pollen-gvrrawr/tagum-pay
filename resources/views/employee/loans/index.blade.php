@@ -30,10 +30,20 @@
             </div>
         </div>
 
-        <x-table-filters :loan-types="$loanTypes" date-label="Date applied" range-label="loans applied" :period-range="$periodRange" />
-
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            <div class="overflow-x-auto">
+            {{-- table title, how many loans match, and the filters --}}
+            <div class="flex flex-col gap-3 border-b border-gray-200 px-6 py-4 xl:flex-row xl:items-start xl:justify-between">
+                <div>
+                    <h2 class="text-base font-semibold text-gray-900">All Loans</h2>
+                    <p class="mt-0.5 text-sm text-gray-500">
+                        {{ number_format($loans->total()) }} {{ Str::plural('loan', $loans->total()) }}{{ (request('loan_type') || request('status') || request('period')) ? ' match these filters' : ' in total' }}
+                    </p>
+                </div>
+
+                <x-table-filters :loan-types="$loanTypes" date-label="Date applied" range-label="loans applied" :period-range="$periodRange" />
+            </div>
+
+            <div class="relative overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-brand-800 text-xs font-semibold uppercase tracking-wider text-white">
                         <tr>
@@ -68,7 +78,7 @@
                         @empty
                             <tr>
                                 <td colspan="10" class="px-6 py-10 text-center text-gray-500">
-                                    {{ request()->hasAny(['loan_type', 'status', 'period']) ? 'No loans match these filters.' : 'No loans found.' }}
+                                    {{ (request('loan_type') || request('status') || request('period')) ? 'No loans match these filters.' : 'No loans found.' }}
                                 </td>
                             </tr>
                         @endforelse

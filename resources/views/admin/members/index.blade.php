@@ -19,7 +19,7 @@
         </div>
 
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-            <div class="overflow-x-auto">
+            <div class="relative overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead class="bg-brand-800 text-xs font-semibold uppercase tracking-wider text-white">
                         <tr>
