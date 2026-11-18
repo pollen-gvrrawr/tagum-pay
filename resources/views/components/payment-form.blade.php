@@ -187,7 +187,7 @@
                         <span class="font-semibold text-white" x-text="paidPercent() + '%'">{{ $paidPercent }}%</span>
                     </div>
                     <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-brand-800">
-                        <div class="h-full rounded-full bg-gold-400 transition-all" style="width: {{ $paidPercent }}%" x-bind:style="'width: ' + paidPercent() + '%'"></div>
+                        <div class="h-full rounded-full bg-gold-400 transition-all" x-bind:style="'width: ' + paidPercent() + '%'"></div>
                     </div>
                     <p class="mt-1.5 text-xs text-brand-300">Total to pay: <span x-text="peso(total)">₱{{ number_format($total, 2) }}</span></p>
                 </div>
