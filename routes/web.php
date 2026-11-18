@@ -30,9 +30,9 @@ Route::middleware([
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
         Route::resource('members', MemberController::class);
         Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
-        Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
+        Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::resource('users', UserController::class)->except(['show']);
         Route::get('/logs', [LogController::class, 'index'])->name('logs.index');
     });
 
@@ -40,7 +40,7 @@ Route::middleware([
         Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
         Route::resource('members', MemberController::class);
         Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
-        Route::get('/loan-types', [LoanTypeController::class, 'index'])->name('loan-types.index');
+        Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
     });
 
