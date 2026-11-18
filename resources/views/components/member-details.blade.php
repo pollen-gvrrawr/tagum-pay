@@ -1,5 +1,5 @@
 {{-- A member's details and loans, shared by the admin and employee "view member" pages. --}}
-@props(['member', 'routePrefix'])
+@props(['member', 'user', 'loans', 'routePrefix'])
 
 <div class="space-y-6">
     @if (session('status'))
@@ -58,23 +58,23 @@
 
         <section class="h-fit rounded-2xl border border-gray-200 bg-white p-6">
             <h2 class="text-base font-semibold text-gray-900">Login Account</h2>
-            @if ($member->user)
+            @if ($user)
                 <dl class="mt-4 divide-y divide-gray-100 text-sm">
                     <div class="flex justify-between gap-4 py-2.5">
                         <dt class="text-gray-500">Username</dt>
-                        <dd class="font-medium text-gray-900">{{ $member->user->username }}</dd>
+                        <dd class="font-medium text-gray-900">{{ $user->username }}</dd>
                     </div>
                     <div class="flex justify-between gap-4 py-2.5">
                         <dt class="text-gray-500">Email</dt>
-                        <dd class="min-w-0 truncate font-medium text-gray-900">{{ $member->user->email }}</dd>
+                        <dd class="min-w-0 truncate font-medium text-gray-900">{{ $user->email }}</dd>
                     </div>
                     <div class="flex justify-between gap-4 py-2.5">
                         <dt class="text-gray-500">Status</dt>
                         <dd>
-                            @if ($member->user->acc_status == 'active')
-                                <span class="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold capitalize text-brand-800">{{ $member->user->acc_status }}</span>
+                            @if ($user->acc_status == 'active')
+                                <span class="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold capitalize text-brand-800">{{ $user->acc_status }}</span>
                             @else
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold capitalize text-red-700">{{ $member->user->acc_status }}</span>
+                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold capitalize text-red-700">{{ $user->acc_status }}</span>
                             @endif
                         </dd>
                     </div>
@@ -102,14 +102,14 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
-                        @forelse ($member->loans as $loan)
+                        @forelse ($loans as $loan)
                             <tr class="even:bg-gray-50 hover:bg-brand-50">
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->loan_id }}</td>
-                                <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $loan->loanType->loan_type_name }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $loan->loan_type_name }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">₱{{ number_format($loan->loan_amount, 2) }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $loan->loan_term }} months</td>
                                 <td class="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">₱{{ number_format($loan->outstanding_balance, 2) }}</td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->date_applied->format('M j, Y') }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($loan->date_applied)) }}</td>
                                 <td class="whitespace-nowrap px-6 py-3"><x-loan-status :status="$loan->status" /></td>
                             </tr>
                         @empty

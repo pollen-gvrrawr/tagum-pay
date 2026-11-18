@@ -52,12 +52,12 @@
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $payment->payment_id }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $payment->loan_id }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">
-                                    {{ $payment->loan->borrower->first_name }} {{ $payment->loan->borrower->middle_name }} {{ $payment->loan->borrower->last_name }}
+                                    {{ $payment->borrower_first_name }} {{ $payment->borrower_middle_name }} {{ $payment->borrower_last_name }}
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $payment->loan->loanType->loan_type_name }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $payment->loan_type_name }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 font-semibold text-brand-700">₱{{ number_format($payment->payment_amount, 2) }}</td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $payment->payment_date->format('M j, Y') }}</td>
-                                <td class="whitespace-nowrap px-6 py-3"><x-loan-status :status="$payment->loan->status" /></td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($payment->payment_date)) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3"><x-loan-status :status="$payment->loan_status" /></td>
                             </tr>
                         @empty
                             <tr>

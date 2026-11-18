@@ -7,68 +7,77 @@ use App\Models\Log;
 use App\Models\Member;
 use App\Models\Payment;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    /**
-     * Send the user to the dashboard for their role.
-     *
-     * Fortify's home is `/dashboard`, so this is where users land after
-     * logging in, registering, or verifying their email.
-     */
-    public function index(): RedirectResponse
+    // after logging in, send the user to the dashboard for their role
+    public function index()
     {
+        // e.g. admin.dashboard, employee.dashboard, or member.dashboard
         $routeName = Auth::user()->dashboardRouteName();
 
-        if ($routeName === null) {
+        if ($routeName == null) {
             abort(403, 'Your account has no role assigned.');
         }
 
         return redirect()->route($routeName);
     }
 
-    public function admin(): View
+    public function admin()
     {
-        return view('admin.dashboard', [
-            'user' => Auth::user(),
-            ...$this->cooperativeSummary(),
-            'totalUsers' => User::count(),
-            'logsToday' => Log::whereDate('date', today())->count(),
-        ]);
+        $user = Auth::user();
+
+        $totalMembers = Member::count();
+        $activeLoans = Loan::where('status', 'approved')->count();
+        $pendingLoans = Loan::where('status', 'pending')->count();
+        $totalCollected = Payment::sum('payment_amount');
+        $outstandingBalance = Loan::where('status', 'approved')->sum('outstanding_balance');
+        $paymentsToday = Payment::whereDate('payment_date', today())->count();
+
+        // for admin only
+        $totalUsers = User::count();
+        $logsToday = Log::whereDate('date', today())->count();
+
+        return view('admin.dashboard', compact(
+            'user',
+            'totalMembers',
+            'activeLoans',
+            'pendingLoans',
+            'totalCollected',
+            'outstandingBalance',
+            'paymentsToday',
+            'totalUsers',
+            'logsToday'
+        ));
     }
 
-    public function employee(): View
+    public function employee()
     {
-        return view('employee.dashboard', [
-            'user' => Auth::user(),
-            ...$this->cooperativeSummary(),
-        ]);
+        $user = Auth::user();
+
+        $totalMembers = Member::count();
+        $activeLoans = Loan::where('status', 'approved')->count();
+        $pendingLoans = Loan::where('status', 'pending')->count();
+        $totalCollected = Payment::sum('payment_amount');
+        $outstandingBalance = Loan::where('status', 'approved')->sum('outstanding_balance');
+        $paymentsToday = Payment::whereDate('payment_date', today())->count();
+
+        return view('employee.dashboard', compact(
+            'user',
+            'totalMembers',
+            'activeLoans',
+            'pendingLoans',
+            'totalCollected',
+            'outstandingBalance',
+            'paymentsToday'
+        ));
     }
 
-    public function member(): View
+    public function member()
     {
-        return view('member.dashboard', [
-            'user' => Auth::user(),
-        ]);
-    }
+        $user = Auth::user();
 
-    /**
-     * Summary numbers shown on both the admin and employee dashboards.
-     *
-     * @return array{totalMembers: int, activeLoans: int, pendingLoans: int, totalCollected: float|int|string, outstandingBalance: float|int|string, paymentsToday: int}
-     */
-    private function cooperativeSummary(): array
-    {
-        return [
-            'totalMembers' => Member::count(),
-            'activeLoans' => Loan::where('status', 'approved')->count(),
-            'pendingLoans' => Loan::where('status', 'pending')->count(),
-            'totalCollected' => Payment::sum('payment_amount'),
-            'outstandingBalance' => Loan::where('status', 'approved')->sum('outstanding_balance'),
-            'paymentsToday' => Payment::whereDate('payment_date', today())->count(),
-        ];
+        return view('member.dashboard', compact('user'));
     }
 }

@@ -26,6 +26,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 .env.example
-# AI assistant files
-CLAUDE.md
+# AI assistant files (CLAUDE.md is shared so everyone's Claude follows the project rules)
 /.claude

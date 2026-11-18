@@ -37,7 +37,7 @@ test('members page lists members with their contact, address, and account', func
         ->assertSee('09171234567')
         ->assertSee('Magugpo Poblacion')
         ->assertSee('Tagum City')
-        ->assertSee($member->user->username);
+        ->assertSee(User::find($member->user_id)->username);
 });
 
 test('members page shows a message when there are no members', function () {

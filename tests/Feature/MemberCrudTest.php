@@ -61,7 +61,7 @@ test('staff can add a member', function (string $role) {
 test('a new member can be linked to a member account without a profile', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $account = User::factory()->create(['role' => 'member', 'username' => 'freeaccount']);
-    $takenAccount = Member::factory()->create()->user;
+    $takenAccount = User::find(Member::factory()->create()->user_id);
 
     $this->actingAs($admin)->get('/admin/members/create')->assertOk()
         ->assertSee('freeaccount')
@@ -91,7 +91,7 @@ test('a member cannot be linked to a staff account or one that is already taken'
     $admin = User::factory()->create(['role' => 'admin']);
     $account = $accountKind === 'employee'
         ? User::factory()->create(['role' => 'employee'])
-        : Member::factory()->create()->user;
+        : User::find(Member::factory()->create()->user_id);
 
     $this->actingAs($admin)->post('/admin/members', memberFormInput(['user_id' => $account->user_id]))->assertSessionHasErrors('user_id');
 })->with(['employee', 'already linked']);
@@ -99,10 +99,10 @@ test('a member cannot be linked to a staff account or one that is already taken'
 test('staff can view a member with their account and loans', function (string $role) {
     $staff = User::factory()->create(['role' => $role]);
     $member = Member::factory()->create(['first_name' => 'Maria', 'contact_no' => '09998887777']);
-    Loan::factory()->for($member, 'borrower')->create(['loan_amount' => 12345]);
+    Loan::factory()->state(['borrower_id' => $member->member_id])->create(['loan_amount' => 12345]);
 
     $this->actingAs($staff)->get("/{$role}/members/{$member->member_id}")->assertOk()
-        ->assertSee(['Maria', '09998887777', $member->user->username, '₱12,345.00', 'pending']);
+        ->assertSee(['Maria', '09998887777', User::find($member->user_id)->username, '₱12,345.00', 'pending']);
 })->with(['admin', 'employee']);
 
 test('staff can edit a member and keep their linked account', function (string $role) {
@@ -110,7 +110,7 @@ test('staff can edit a member and keep their linked account', function (string $
     $member = Member::factory()->create();
 
     $this->actingAs($staff)->get("/{$role}/members/{$member->member_id}/edit")->assertOk()
-        ->assertSee(['Save Changes', $member->first_name, $member->user->username]);
+        ->assertSee(['Save Changes', $member->first_name, User::find($member->user_id)->username]);
 
     $this->actingAs($staff)
         ->put("/{$role}/members/{$member->member_id}", memberFormInput(['contact_no' => '+639181112222', 'user_id' => $member->user_id]))
@@ -134,7 +134,7 @@ test('editing can unlink a member from their account', function () {
 test('staff can delete a member without loans', function (string $role) {
     $staff = User::factory()->create(['role' => $role]);
     $member = Member::factory()->create(['first_name' => 'Maria', 'last_name' => 'Reyes']);
-    $account = $member->user;
+    $account = User::find($member->user_id);
 
     $this->actingAs($staff)->delete("/{$role}/members/{$member->member_id}")
         ->assertRedirect(route("{$role}.members.index"))

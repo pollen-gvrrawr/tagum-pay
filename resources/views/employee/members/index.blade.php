@@ -47,12 +47,12 @@
                                     {{ $member->city }}, {{ $member->province }} {{ $member->zip_code }}
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-3">
-                                    @if ($member->user)
-                                        <p class="font-medium text-gray-900">{{ $member->user->username }}</p>
-                                        @if ($member->user->acc_status == 'active')
-                                            <span class="mt-1 inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-brand-800">{{ $member->user->acc_status }}</span>
+                                    @if ($member->username)
+                                        <p class="font-medium text-gray-900">{{ $member->username }}</p>
+                                        @if ($member->acc_status == 'active')
+                                            <span class="mt-1 inline-block rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-brand-800">{{ $member->acc_status }}</span>
                                         @else
-                                            <span class="mt-1 inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-red-700">{{ $member->user->acc_status }}</span>
+                                            <span class="mt-1 inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold capitalize text-red-700">{{ $member->acc_status }}</span>
                                         @endif
                                     @else
                                         <span class="text-gray-500">No account</span>

@@ -10,7 +10,7 @@ test('loans page lists every loan with its borrower, type, and status', function
     $user = User::factory()->create(['role' => $role]);
     $member = Member::factory()->create(['first_name' => 'Juana', 'last_name' => 'Reyes']);
     $loanType = LoanType::factory()->create(['loan_type_name' => 'Tuition Fee Loan']);
-    Loan::factory()->for($member, 'borrower')->for($loanType)->create(['loan_amount' => 12345]);
+    Loan::factory()->state(['borrower_id' => $member->member_id])->state(['loan_type_id' => $loanType->loan_type_id])->create(['loan_amount' => 12345]);
     Loan::factory()->approved()->create(['loan_amount' => 67890]);
 
     $this->actingAs($user)
@@ -48,9 +48,9 @@ test('an unknown status filter shows every loan', function () {
 test('payments page lists every payment with its loan and borrower', function (string $role) {
     $user = User::factory()->create(['role' => $role]);
     $member = Member::factory()->create(['first_name' => 'Juana', 'last_name' => 'Reyes']);
-    $loan = Loan::factory()->approved()->for($member, 'borrower')->create();
-    Payment::factory()->for($loan)->create(['payment_amount' => 1500]);
-    Payment::factory()->for($loan)->create(['payment_amount' => 2500]);
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create();
+    Payment::factory()->state(['loan_id' => $loan->loan_id])->create(['payment_amount' => 1500]);
+    Payment::factory()->state(['loan_id' => $loan->loan_id])->create(['payment_amount' => 2500]);
 
     $this->actingAs($user)
         ->get("/{$role}/payments")
@@ -66,9 +66,9 @@ test('payments page summary cards add up payments and balances', function () {
     $paidLoan = Loan::factory()->paid()->create();
     Loan::factory()->create(['loan_amount' => 20000, 'outstanding_balance' => 21000]);
 
-    Payment::factory()->for($approvedLoan)->create(['payment_amount' => 1000, 'payment_date' => '2026-11-02']);
-    Payment::factory()->for($approvedLoan)->create(['payment_amount' => 3000, 'payment_date' => '2026-10-02']);
-    Payment::factory()->for($paidLoan)->create(['payment_amount' => 500, 'payment_date' => '2026-11-03']);
+    Payment::factory()->state(['loan_id' => $approvedLoan->loan_id])->create(['payment_amount' => 1000, 'payment_date' => '2026-11-02']);
+    Payment::factory()->state(['loan_id' => $approvedLoan->loan_id])->create(['payment_amount' => 3000, 'payment_date' => '2026-10-02']);
+    Payment::factory()->state(['loan_id' => $paidLoan->loan_id])->create(['payment_amount' => 500, 'payment_date' => '2026-11-03']);
 
     $this->actingAs($admin)->get('/admin/payments')->assertOk()
         ->assertSee(['₱4,500.00', 'From 3 payments'])
@@ -101,12 +101,12 @@ test('loans page summary cards count loans by status and ignore the table filter
 test('the summary cards ignore the table filters', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $tuition = LoanType::factory()->create();
-    Payment::factory()->for(Loan::factory()->approved()->for($tuition))->create(['payment_amount' => 1000]);
+    Payment::factory()->state(['loan_id' => Loan::factory()->approved()->state(['loan_type_id' => $tuition->loan_type_id])])->create(['payment_amount' => 1000]);
     Payment::factory()->create(['payment_amount' => 3000]);
 
     $response = $this->actingAs($admin)->get("/admin/payments?loan_type={$tuition->loan_type_id}")->assertOk();
 
-    expect($response->viewData('totalCollected'))->toBe(4000.0)
+    expect($response->viewData('totalCollected'))->toEqual(4000)
         ->and($response->viewData('payments')->total())->toBe(1);
 
     $response->assertDontSee('totaling');
@@ -117,10 +117,10 @@ test('loans and payments can be filtered by loan type', function (string $path, 
     $tuition = LoanType::factory()->create();
     $supplies = LoanType::factory()->create();
 
-    $tuitionLoan = Loan::factory()->approved()->for($tuition)->create();
-    $suppliesLoan = Loan::factory()->approved()->for($supplies)->create();
-    $tuitionPayment = Payment::factory()->for($tuitionLoan)->create();
-    Payment::factory()->for($suppliesLoan)->create();
+    $tuitionLoan = Loan::factory()->approved()->state(['loan_type_id' => $tuition->loan_type_id])->create();
+    $suppliesLoan = Loan::factory()->approved()->state(['loan_type_id' => $supplies->loan_type_id])->create();
+    $tuitionPayment = Payment::factory()->state(['loan_id' => $tuitionLoan->loan_id])->create();
+    Payment::factory()->state(['loan_id' => $suppliesLoan->loan_id])->create();
 
     $rows = $this->actingAs($employee)->get("{$path}?loan_type={$tuition->loan_type_id}")->assertOk()->viewData($model);
 
@@ -133,8 +133,8 @@ test('loans and payments can be filtered by loan type', function (string $path, 
 
 test('payments can be filtered by the status of their loan', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $paidLoanPayment = Payment::factory()->for(Loan::factory()->paid())->create();
-    Payment::factory()->for(Loan::factory()->approved())->create();
+    $paidLoanPayment = Payment::factory()->state(['loan_id' => Loan::factory()->paid()])->create();
+    Payment::factory()->state(['loan_id' => Loan::factory()->approved()])->create();
 
     $payments = $this->actingAs($admin)->get('/admin/payments?status=paid')->assertOk()->viewData('payments');
 
@@ -183,9 +183,9 @@ test('loan columns can be sorted ascending and descending', function (string $co
     $admin = User::factory()->create(['role' => 'admin']);
     $bravo = Member::factory()->create(['last_name' => 'Bravo']);
     $alpha = Member::factory()->create(['last_name' => 'Alpha']);
-    Loan::factory()->for($bravo, 'borrower')->create(['loan_amount' => 3000, 'date_applied' => '2026-01-01']);
-    Loan::factory()->for($alpha, 'borrower')->create(['loan_amount' => 1000, 'date_applied' => '2026-03-01']);
-    Loan::factory()->for($bravo, 'borrower')->create(['loan_amount' => 2000, 'date_applied' => '2026-02-01']);
+    Loan::factory()->state(['borrower_id' => $bravo->member_id])->create(['loan_amount' => 3000, 'date_applied' => '2026-01-01']);
+    Loan::factory()->state(['borrower_id' => $alpha->member_id])->create(['loan_amount' => 1000, 'date_applied' => '2026-03-01']);
+    Loan::factory()->state(['borrower_id' => $bravo->member_id])->create(['loan_amount' => 2000, 'date_applied' => '2026-02-01']);
 
     $loans = $this->actingAs($admin)->get("/admin/loans?sort={$column}&direction={$direction}")->assertOk()->viewData('loans');
 
@@ -247,7 +247,7 @@ test('loans and payments pages show 10 rows per page and keep the status filter'
         ->assertSee('status=approved&amp;page=2', false);
     $this->actingAs($admin)->get('/admin/loans?status=approved&page=2')->assertOk()->assertSee('₱1,011.00');
 
-    Payment::factory()->count(11)->for($loans->first())->sequence(fn ($sequence) => ['payment_amount' => 100 + $sequence->index + 1])->create();
+    Payment::factory()->count(11)->state(['loan_id' => $loans->first()->loan_id])->sequence(fn ($sequence) => ['payment_amount' => 100 + $sequence->index + 1])->create();
 
     $this->actingAs($admin)->get('/admin/payments')->assertOk()->assertSee('?page=2', false);
 });

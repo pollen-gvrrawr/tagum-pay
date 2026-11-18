@@ -3,5 +3,5 @@
 @section('title', 'Member Details')
 
 @section('content')
-    <x-member-details :member="$member" route-prefix="admin.members" />
+    <x-member-details :member="$member" :user="$user" :loans="$loans" route-prefix="admin.members" />
 @endsection

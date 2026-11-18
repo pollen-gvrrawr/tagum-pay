@@ -5,102 +5,225 @@ namespace Database\Seeders;
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Member;
+use App\Models\Payment;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class LoanSeeder extends Seeder
 {
     /**
-     * Sample loans, handed out two per member in member ID order.
-     * "payments" is how many monthly payments have been made so far.
-     *
-     * @var list<array{type: string, amount: int, term: int, status: string, applied: string, payments: int}>
-     */
-    private const SAMPLE_LOANS = [
-        ['type' => 'Tuition Fee Loan', 'amount' => 25000, 'term' => 12, 'status' => 'paid', 'applied' => '2025-10-06', 'payments' => 12],
-        ['type' => 'School Supplies and Equipment Loan', 'amount' => 15000, 'term' => 6, 'status' => 'approved', 'applied' => '2026-06-08', 'payments' => 4],
-        ['type' => 'Board Exam Review Loan', 'amount' => 30000, 'term' => 12, 'status' => 'pending', 'applied' => '2026-11-05', 'payments' => 0],
-        ['type' => 'Enrollment and Miscellaneous Fee Loan', 'amount' => 8000, 'term' => 3, 'status' => 'rejected', 'applied' => '2026-09-14', 'payments' => 0],
-        ['type' => 'Thesis and Research Loan', 'amount' => 12000, 'term' => 6, 'status' => 'approved', 'applied' => '2026-08-10', 'payments' => 2],
-        ['type' => 'Graduate Studies Loan', 'amount' => 50000, 'term' => 24, 'status' => 'approved', 'applied' => '2026-03-02', 'payments' => 7],
-        ['type' => 'Tuition Fee Loan', 'amount' => 20000, 'term' => 6, 'status' => 'pending', 'applied' => '2026-11-09', 'payments' => 0],
-        ['type' => 'School Supplies and Equipment Loan', 'amount' => 5000, 'term' => 3, 'status' => 'paid', 'applied' => '2026-04-06', 'payments' => 3],
-        ['type' => 'Enrollment and Miscellaneous Fee Loan', 'amount' => 10000, 'term' => 6, 'status' => 'approved', 'applied' => '2026-10-05', 'payments' => 0],
-        ['type' => 'Board Exam Review Loan', 'amount' => 18000, 'term' => 12, 'status' => 'pending', 'applied' => '2026-11-10', 'payments' => 0],
-    ];
-
-    /**
-     * Fill the loans and payments tables with sample data for the existing members.
-     * Run LoanTypeSeeder and MemberSeeder first. Loans that were already seeded
-     * are skipped, so this is safe to run again.
+     * Run the database seeds.
+     * Run LoanTypeSeeder and MemberSeeder first.
+     * Every loan has 5% interest, and payments are made monthly after the loan is released.
      */
     public function run(): void
     {
-        $members = Member::orderBy('member_id')->get();
-        $loanTypeIds = LoanType::pluck('loan_type_id', 'loan_type_name');
-
-        foreach ($members as $memberIndex => $member) {
-            foreach (array_slice(self::SAMPLE_LOANS, ($memberIndex * 2) % count(self::SAMPLE_LOANS), 2) as $sample) {
-                $loanTypeId = $loanTypeIds[$sample['type']] ?? null;
-
-                if ($loanTypeId === null) {
-                    continue;
-                }
-
-                DB::transaction(fn () => $this->createLoanWithPayments($member, $loanTypeId, $sample));
-            }
-        }
-    }
-
-    /**
-     * @param  array{type: string, amount: int, term: int, status: string, applied: string, payments: int}  $sample
-     */
-    private function createLoanWithPayments(Member $member, int $loanTypeId, array $sample): void
-    {
-        $dateApplied = Carbon::parse($sample['applied']);
-
-        $alreadySeeded = Loan::where('borrower_id', $member->member_id)
-            ->where('loan_type_id', $loanTypeId)
-            ->whereDate('date_applied', $dateApplied)
-            ->exists();
-
-        if ($alreadySeeded) {
-            return;
-        }
-
-        $totalPayable = Loan::totalPayable($sample['amount'], Loan::DEFAULT_INTEREST_RATE);
-        $monthlyPayment = round($totalPayable / $sample['term'], 2);
-        $isApproved = in_array($sample['status'], ['approved', 'paid'], true);
-        $dateApproved = $isApproved ? $dateApplied->copy()->addDays(3) : null;
-
-        $loan = $member->loans()->create([
-            'loan_type_id' => $loanTypeId,
-            'loan_amount' => $sample['amount'],
-            'interest_rate' => Loan::DEFAULT_INTEREST_RATE,
-            'loan_term' => $sample['term'],
-            'date_applied' => $dateApplied,
-            'date_approved' => $dateApproved,
-            'date_disbursed' => $dateApproved?->copy()->addDays(2),
-            'outstanding_balance' => $totalPayable,
-            'status' => $sample['status'],
+        // Sylus Qin: Tuition Fee Loan, paid, 12 of 12 payments made
+        $loan1 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Sylus')->where('last_name', 'Qin')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'Tuition Fee Loan')->value('loan_type_id'),
+            'loan_amount' => 25000,
+            'interest_rate' => 5,
+            'loan_term' => 12,
+            'date_applied' => '2025-10-06',
+            'date_approved' => '2025-10-09',
+            'date_disbursed' => '2025-10-11',
+            'outstanding_balance' => 0,
+            'status' => 'paid',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2025-11-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2025-12-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-01-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-02-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-03-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-04-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-05-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-06-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-07-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-08-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-09-11',
+        ]);
+        Payment::create([
+            'loan_id' => $loan1->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-10-11',
         ]);
 
-        $balance = $totalPayable;
+        // Sylus Qin: School Supplies and Equipment Loan, approved, 4 of 6 payments made
+        $loan2 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Sylus')->where('last_name', 'Qin')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'School Supplies and Equipment Loan')->value('loan_type_id'),
+            'loan_amount' => 15000,
+            'interest_rate' => 5,
+            'loan_term' => 6,
+            'date_applied' => '2026-06-08',
+            'date_approved' => '2026-06-11',
+            'date_disbursed' => '2026-06-13',
+            'outstanding_balance' => 5250,
+            'status' => 'approved',
+        ]);
+        Payment::create([
+            'loan_id' => $loan2->loan_id,
+            'payment_amount' => 2625,
+            'payment_date' => '2026-07-13',
+        ]);
+        Payment::create([
+            'loan_id' => $loan2->loan_id,
+            'payment_amount' => 2625,
+            'payment_date' => '2026-08-13',
+        ]);
+        Payment::create([
+            'loan_id' => $loan2->loan_id,
+            'payment_amount' => 2625,
+            'payment_date' => '2026-09-13',
+        ]);
+        Payment::create([
+            'loan_id' => $loan2->loan_id,
+            'payment_amount' => 2625,
+            'payment_date' => '2026-10-13',
+        ]);
 
-        for ($month = 1; $month <= $sample['payments']; $month++) {
-            // the last payment of a paid loan clears whatever is left after rounding
-            $isFinalPayment = $sample['status'] === 'paid' && $month === $sample['payments'];
-            $paymentAmount = $isFinalPayment ? $balance : min($monthlyPayment, $balance);
+        // Christopher Bang: Board Exam Review Loan, pending
+        $loan3 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Christopher')->where('last_name', 'Bang')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'Board Exam Review Loan')->value('loan_type_id'),
+            'loan_amount' => 30000,
+            'interest_rate' => 5,
+            'loan_term' => 12,
+            'date_applied' => '2026-11-05',
+            'date_approved' => null,
+            'date_disbursed' => null,
+            'outstanding_balance' => 31500,
+            'status' => 'pending',
+        ]);
 
-            $loan->payments()->create([
-                'payment_amount' => $paymentAmount,
-                'payment_date' => $loan->date_disbursed->copy()->addMonthsNoOverflow($month),
-            ]);
+        // Christopher Bang: Enrollment and Miscellaneous Fee Loan, rejected
+        $loan4 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Christopher')->where('last_name', 'Bang')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'Enrollment and Miscellaneous Fee Loan')->value('loan_type_id'),
+            'loan_amount' => 8000,
+            'interest_rate' => 5,
+            'loan_term' => 3,
+            'date_applied' => '2026-09-14',
+            'date_approved' => null,
+            'date_disbursed' => null,
+            'outstanding_balance' => 8400,
+            'status' => 'rejected',
+        ]);
 
-            $balance = round($balance - $paymentAmount, 2);
-        }
+        // Penelope Delos Reyes: Thesis and Research Loan, approved, 2 of 6 payments made
+        $loan5 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Penelope')->where('last_name', 'Delos Reyes')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'Thesis and Research Loan')->value('loan_type_id'),
+            'loan_amount' => 12000,
+            'interest_rate' => 5,
+            'loan_term' => 6,
+            'date_applied' => '2026-08-10',
+            'date_approved' => '2026-08-13',
+            'date_disbursed' => '2026-08-15',
+            'outstanding_balance' => 8400,
+            'status' => 'approved',
+        ]);
+        Payment::create([
+            'loan_id' => $loan5->loan_id,
+            'payment_amount' => 2100,
+            'payment_date' => '2026-09-15',
+        ]);
+        Payment::create([
+            'loan_id' => $loan5->loan_id,
+            'payment_amount' => 2100,
+            'payment_date' => '2026-10-15',
+        ]);
 
-        $loan->update(['outstanding_balance' => $balance]);
+        // Penelope Delos Reyes: Graduate Studies Loan, approved, 7 of 24 payments made
+        $loan6 = Loan::create([
+            'borrower_id' => Member::where('first_name', 'Penelope')->where('last_name', 'Delos Reyes')->value('member_id'),
+            'loan_type_id' => LoanType::where('loan_type_name', 'Graduate Studies Loan')->value('loan_type_id'),
+            'loan_amount' => 50000,
+            'interest_rate' => 5,
+            'loan_term' => 24,
+            'date_applied' => '2026-03-02',
+            'date_approved' => '2026-03-05',
+            'date_disbursed' => '2026-03-07',
+            'outstanding_balance' => 37187.5,
+            'status' => 'approved',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-04-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-05-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-06-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-07-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-08-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-09-07',
+        ]);
+        Payment::create([
+            'loan_id' => $loan6->loan_id,
+            'payment_amount' => 2187.5,
+            'payment_date' => '2026-10-07',
+        ]);
     }
 }

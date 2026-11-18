@@ -54,15 +54,15 @@
                             <tr class="even:bg-gray-50 hover:bg-brand-50">
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->loan_id }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">
-                                    {{ $loan->borrower->first_name }} {{ $loan->borrower->middle_name }} {{ $loan->borrower->last_name }}
+                                    {{ $loan->borrower_first_name }} {{ $loan->borrower_middle_name }} {{ $loan->borrower_last_name }}
                                 </td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $loan->loanType->loan_type_name }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $loan->loan_type_name }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">₱{{ number_format($loan->loan_amount, 2) }}</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ number_format($loan->interest_rate, 2) }}%</td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $loan->loan_term }} months</td>
                                 <td class="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">₱{{ number_format($loan->outstanding_balance, 2) }}</td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->date_applied->format('M j, Y') }}</td>
-                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->date_approved?->format('M j, Y') ?? '-' }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($loan->date_applied)) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->date_approved ? date('M j, Y', strtotime($loan->date_approved)) : '-' }}</td>
                                 <td class="whitespace-nowrap px-6 py-3"><x-loan-status :status="$loan->status" /></td>
                             </tr>
                         @empty

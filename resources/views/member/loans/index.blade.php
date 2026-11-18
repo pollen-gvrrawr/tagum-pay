@@ -10,9 +10,9 @@
             </div>
         @endif
 
-        @if ($errors->payment->any())
+        @if ($errors->any())
             <div class="rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-sm font-medium text-red-700" role="alert">
-                {{ $errors->payment->first() }}
+                {{ $errors->first() }}
             </div>
         @endif
 
@@ -52,13 +52,13 @@
                                 @forelse ($loans as $loan)
                                     <tr class="even:bg-gray-50 hover:bg-brand-50">
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->loan_id }}</td>
-                                        <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $loan->loanType->loan_type_name }}</td>
+                                        <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $loan->loan_type_name }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-700">₱{{ number_format($loan->loan_amount, 2) }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ number_format($loan->interest_rate, 2) }}%</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $loan->loan_term }} months</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-700">₱{{ number_format(App\Models\Loan::totalPayable((float) $loan->loan_amount, (float) $loan->interest_rate), 2) }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 font-semibold text-gray-900">₱{{ number_format($loan->outstanding_balance, 2) }}</td>
-                                        <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $loan->date_applied->format('M j, Y') }}</td>
+                                        <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($loan->date_applied)) }}</td>
                                         <td class="whitespace-nowrap px-6 py-3">
                                             <x-loan-status :status="$loan->status" />
                                         </td>
@@ -119,9 +119,9 @@
                                     <tr class="even:bg-gray-50 hover:bg-brand-50">
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $payment->payment_id }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $payment->loan_id }}</td>
-                                        <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $payment->loan->loanType->loan_type_name }}</td>
+                                        <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-900">{{ $payment->loan_type_name }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 font-semibold text-brand-700">₱{{ number_format($payment->payment_amount, 2) }}</td>
-                                        <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $payment->payment_date->format('M j, Y') }}</td>
+                                        <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($payment->payment_date)) }}</td>
                                     </tr>
                                 @empty
                                     <tr>

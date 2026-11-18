@@ -95,8 +95,14 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            // no search_path here: Supabase already uses "public", and setting it
+            // would send an extra "set search_path" query on every page load
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // DB_PERSISTENT=true keeps the database connection open between page loads,
+            // so each page doesn't have to connect to Supabase again
+            'options' => [
+                PDO::ATTR_PERSISTENT => env('DB_PERSISTENT', false),
+            ],
         ],
 
         'sqlsrv' => [

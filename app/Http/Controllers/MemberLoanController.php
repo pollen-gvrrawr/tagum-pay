@@ -2,73 +2,93 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreLoanApplicationRequest;
-use App\Http\Requests\StoreLoanPaymentRequest;
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Log;
+use App\Models\Member;
 use App\Models\Payment;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\View\View;
 
 class MemberLoanController extends Controller
 {
-    /**
-     * The logged in member's loans and payment history.
-     */
-    public function index(): View
+    // the logged in member's loans and payment history
+    public function index()
     {
-        $member = Auth::user()->member;
+        $member = Member::where('user_id', Auth::user()->user_id)->first();
 
-        $loans = $member
-            ? $member->loans()->with('loanType')->orderByDesc('loan_id')->paginate(10, ['*'], 'loans_page')
-            : null;
+        $loans = null;
+        $payments = null;
 
-        $payments = $member
-            ? Payment::with('loan.loanType')
-                ->whereHas('loan', fn ($query) => $query->where('borrower_id', $member->member_id))
-                ->orderByDesc('payment_date')
-                ->orderByDesc('payment_id')
-                ->paginate(10, ['*'], 'payments_page')
-            : null;
+        if ($member) {
+            // loans_page and payments_page keep the two tables' page numbers apart
+            $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+                ->select('loans.*', 'loan_types.loan_type_name')
+                ->where('loans.borrower_id', $member->member_id)
+                ->orderBy('loans.loan_id', 'desc')
+                ->paginate(10, ['*'], 'loans_page');
+
+            $payments = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
+                ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+                ->select('payments.*', 'loan_types.loan_type_name')
+                ->where('loans.borrower_id', $member->member_id)
+                ->orderBy('payments.payment_date', 'desc')
+                ->orderBy('payments.payment_id', 'desc')
+                ->paginate(10, ['*'], 'payments_page');
+        }
 
         return view('member.loans.index', compact('member', 'loans', 'payments'));
     }
 
-    /**
-     * The loan application form.
-     */
-    public function create(): View
+    // the loan application form
+    public function create()
     {
-        return view('member.loans.create', [
-            'member' => Auth::user()->member,
-            'loanTypes' => LoanType::orderBy('loan_type_name')->get(),
-            'termOptions' => Loan::TERM_OPTIONS,
-            'interestRate' => Loan::DEFAULT_INTEREST_RATE,
-        ]);
+        $member = Member::where('user_id', Auth::user()->user_id)->first();
+        $loanTypes = LoanType::orderBy('loan_type_name')->get();
+        $termOptions = Loan::TERM_OPTIONS;
+        $interestRate = Loan::DEFAULT_INTEREST_RATE;
+
+        return view('member.loans.create', compact('member', 'loanTypes', 'termOptions', 'interestRate'));
     }
 
-    /**
-     * Save a new loan application. It waits as "pending" until an employee approves it.
-     */
-    public function store(StoreLoanApplicationRequest $request): RedirectResponse
+    // save a new loan application, it waits as "pending" until an employee approves it
+    public function store(Request $request)
     {
-        $loanAmount = (float) $request->validated('loan_amount');
+        // only members with a member profile can apply for a loan
+        $member = Member::where('user_id', Auth::user()->user_id)->first();
 
-        $loan = $request->user()->member->loans()->create([
-            'loan_type_id' => $request->validated('loan_type_id'),
-            'loan_amount' => $loanAmount,
+        if ($member == null) {
+            abort(403);
+        }
+
+        $inputs = $request->validate([
+            'loan_type_id' => ['required', 'integer', 'exists:loan_types,loan_type_id'],
+            'loan_amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.Loan::MIN_AMOUNT, 'max:'.Loan::MAX_AMOUNT],
+            'loan_term' => ['required', 'integer', 'in:'.implode(',', Loan::TERM_OPTIONS)],
+        ], [
+            'loan_type_id.required' => 'Please choose a loan type.',
+            'loan_type_id.exists' => 'Please choose a loan type from the list.',
+            'loan_amount.required' => 'Please enter how much you want to borrow.',
+            'loan_amount.decimal' => 'The loan amount can have at most 2 decimal places.',
+            'loan_amount.min' => 'The smallest loan you can apply for is ₱'.number_format(Loan::MIN_AMOUNT).'.',
+            'loan_amount.max' => 'The largest loan you can apply for is ₱'.number_format(Loan::MAX_AMOUNT).'.',
+            'loan_term.required' => 'Please choose how many months you need to pay.',
+            'loan_term.in' => 'Please choose a loan term from the list.',
+        ]);
+
+        $loan = Loan::create([
+            'borrower_id' => $member->member_id,
+            'loan_type_id' => $inputs['loan_type_id'],
+            'loan_amount' => $inputs['loan_amount'],
             'interest_rate' => Loan::DEFAULT_INTEREST_RATE,
-            'loan_term' => $request->validated('loan_term'),
+            'loan_term' => $inputs['loan_term'],
             'date_applied' => today(),
-            'outstanding_balance' => Loan::totalPayable($loanAmount, Loan::DEFAULT_INTEREST_RATE),
+            'outstanding_balance' => Loan::totalPayable($inputs['loan_amount'], Loan::DEFAULT_INTEREST_RATE),
             'status' => 'pending',
         ]);
 
         Log::create([
-            'user_id' => $request->user()->user_id,
+            'user_id' => Auth::user()->user_id,
             'action' => "Applied for loan #{$loan->loan_id}",
             'date' => now(),
         ]);
@@ -77,47 +97,62 @@ class MemberLoanController extends Controller
             ->with('status', "Your loan application #{$loan->loan_id} was sent. Please wait for an employee to approve it.");
     }
 
-    /**
-     * Record a payment on an approved loan. The loan becomes "paid" once nothing is owed.
-     */
-    public function pay(StoreLoanPaymentRequest $request, Loan $loan): RedirectResponse
+    // record a payment on an approved loan, the loan becomes "paid" once nothing is owed
+    public function pay(Request $request, Loan $loan)
     {
-        $paymentAmount = round((float) $request->validated('payment_amount'), 2);
+        // members can only pay their own loans
+        $member = Member::where('user_id', Auth::user()->user_id)->first();
 
-        $isFullyPaid = DB::transaction(function () use ($loan, $paymentAmount, $request): ?bool {
-            $loan = Loan::whereKey($loan->loan_id)->lockForUpdate()->first();
-
-            if (! $loan->canReceivePayment() || $paymentAmount > (float) $loan->outstanding_balance) {
-                return null;
-            }
-
-            $loan->payments()->create([
-                'payment_amount' => $paymentAmount,
-                'payment_date' => today(),
-            ]);
-
-            $remainingBalance = round((float) $loan->outstanding_balance - $paymentAmount, 2);
-
-            $loan->update([
-                'outstanding_balance' => $remainingBalance,
-                'status' => $remainingBalance <= 0 ? 'paid' : 'approved',
-            ]);
-
-            Log::create([
-                'user_id' => $request->user()->user_id,
-                'action' => 'Paid ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id}",
-                'date' => now(),
-            ]);
-
-            return $remainingBalance <= 0;
-        });
-
-        if ($isFullyPaid === null) {
-            return back()->withErrors(['payment_amount' => 'This loan cannot be paid right now.'], 'payment');
+        if ($member == null || $loan->borrower_id != $member->member_id) {
+            abort(403);
         }
 
-        return redirect()->route('member.loans.index')->with('status', $isFullyPaid
-            ? "Loan #{$loan->loan_id} is now fully paid. Thank you!"
-            : 'Your payment of ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id} was recorded.");
+        $inputs = $request->validate([
+            'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:'.$loan->outstanding_balance],
+        ], [
+            'payment_amount.required' => 'Please enter how much you want to pay.',
+            'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
+            'payment_amount.min' => 'The payment must be more than ₱0.',
+            'payment_amount.max' => 'You cannot pay more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.',
+        ]);
+
+        if (! $loan->canReceivePayment()) {
+            return redirect()->back()->withErrors(['payment_amount' => 'This loan cannot be paid right now.']);
+        }
+
+        $paymentAmount = round($inputs['payment_amount'], 2);
+
+        Payment::create([
+            'loan_id' => $loan->loan_id,
+            'payment_amount' => $paymentAmount,
+            'payment_date' => today(),
+        ]);
+
+        $remainingBalance = round($loan->outstanding_balance - $paymentAmount, 2);
+
+        if ($remainingBalance <= 0) {
+            $status = 'paid';
+        } else {
+            $status = 'approved';
+        }
+
+        $loan->update([
+            'outstanding_balance' => $remainingBalance,
+            'status' => $status,
+        ]);
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => 'Paid ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        if ($status == 'paid') {
+            return redirect()->route('member.loans.index')
+                ->with('status', "Loan #{$loan->loan_id} is now fully paid. Thank you!");
+        }
+
+        return redirect()->route('member.loans.index')
+            ->with('status', 'Your payment of ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id} was recorded.");
     }
 }
