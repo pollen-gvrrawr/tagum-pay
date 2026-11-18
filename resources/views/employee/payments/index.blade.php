@@ -88,7 +88,8 @@
                                             <span class="sr-only">Edit</span>
                                         </a>
                                         <form method="POST" action="{{ route($routePrefix.'.destroy', $payment) }}"
-                                              onsubmit="event.preventDefault(); confirmDelete(this, @js('₱'.number_format($payment->payment_amount, 2).' paid by '.$payment->borrower_first_name.' '.$payment->borrower_last_name.' on '.date('M j, Y', strtotime($payment->payment_date)).' will be added back to their '.$payment->loan_type_name.' balance.'), 'Delete this payment?');">
+                                              data-message="₱{{ number_format($payment->payment_amount, 2) }} paid by {{ $payment->borrower_first_name }} {{ $payment->borrower_last_name }} on {{ date('M j, Y', strtotime($payment->payment_date)) }} will be added back to their {{ $payment->loan_type_name }} balance."
+                                              onsubmit="event.preventDefault(); confirmDelete(this);">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" title="Delete"
@@ -123,11 +124,11 @@
 
     <script>
         // asks before deleting a payment, then sends the delete form
-        function confirmDelete(form, text, title) {
+        function confirmDelete(form) {
             Swal.fire({
                 icon: "warning",
-                title: title,
-                text: text,
+                title: "Delete this payment?",
+                text: form.dataset.message,
                 showCancelButton: true,
                 confirmButtonText: "Yes, delete it",
                 cancelButtonText: "Cancel",
@@ -147,7 +148,7 @@
                 position: "center",
                 icon: "success",
                 title: "Success!",
-                text: @js(session('status')),
+                text: "{{ session('status') }}",
                 showConfirmButton: false,
                 timer: 2500
             });
