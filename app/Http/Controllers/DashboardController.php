@@ -77,7 +77,47 @@ class DashboardController extends Controller
     public function member()
     {
         $user = Auth::user();
+        $member = Member::where('user_id', $user->user_id)->first();
 
-        return view('member.dashboard', compact('user'));
+        $activeLoans = collect();
+        $recentPayments = collect();
+        $remainingBalance = 0;
+        $totalPaid = 0;
+        $pendingCount = 0;
+
+        if ($member) {
+            // every loan of this member, the cards are counted from this list so the page needs fewer queries
+            $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+                ->select('loans.*', 'loan_types.loan_type_name')
+                ->where('loans.borrower_id', $member->member_id)
+                ->orderBy('loans.loan_id', 'desc')
+                ->get();
+
+            // every payment of this member, newest first
+            $payments = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
+                ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+                ->select('payments.*', 'loan_types.loan_type_name')
+                ->where('loans.borrower_id', $member->member_id)
+                ->orderBy('payments.payment_date', 'desc')
+                ->orderBy('payments.payment_id', 'desc')
+                ->get();
+
+            // approved loans are the ones still being paid
+            $activeLoans = $loans->where('status', 'approved');
+            $remainingBalance = $activeLoans->sum('outstanding_balance');
+            $pendingCount = $loans->where('status', 'pending')->count();
+            $totalPaid = $payments->sum('payment_amount');
+            $recentPayments = $payments->take(5);
+        }
+
+        return view('member.dashboard', compact(
+            'user',
+            'member',
+            'activeLoans',
+            'recentPayments',
+            'remainingBalance',
+            'totalPaid',
+            'pendingCount'
+        ));
     }
 }
