@@ -1,5 +1,5 @@
-{{-- Filter bar for the staff loans and payments tables. The period picks the week, month, or year that has the chosen date. --}}
-{{-- search is true on the payments page, which can search by borrower name --}}
+{{-- filters for the loans and payments tables --}}
+{{-- search shows the search box --}}
 @props(['loanTypes', 'dateLabel', 'rangeLabel', 'periodRange' => null, 'search' => false])
 
 @php

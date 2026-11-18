@@ -34,7 +34,7 @@ class LoanFactory extends Factory
     }
 
     /**
-     * A loan that staff have approved and the member is paying off.
+     * An approved loan being paid.
      */
     public function approved(): static
     {

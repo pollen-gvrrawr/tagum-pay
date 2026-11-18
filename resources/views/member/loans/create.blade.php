@@ -9,7 +9,7 @@
             <p class="mt-1 text-sm text-gray-600">You need a member profile before you can apply for a loan. Please ask an employee at the cooperative to set it up for you.</p>
         </div>
     @else
-        <form method="POST" action="{{ route('member.loans.store') }}"
+        <form method="POST" action="{{ route('member.loans.store') }}" novalidate
               x-data="{
                   amount: @js(old('loan_amount', '')),
                   term: @js((int) old('loan_term', 12)),

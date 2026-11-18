@@ -3,6 +3,7 @@
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Log;
+use App\Models\Member;
 use App\Models\User;
 
 test('the loan types list links to add, edit, and delete', function (string $role) {
@@ -90,16 +91,50 @@ test('staff can delete a loan type that no loan uses', function (string $role) {
     expect(Log::where('action', "Deleted loan type #{$loanType->loan_type_id} (Gadget Loan)")->exists())->toBeTrue();
 })->with(['admin', 'employee']);
 
-test('a loan type used by loans cannot be deleted', function () {
+test('a loan type used by loans can be deleted and its loans keep it', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $loan = Loan::factory()->create();
+    $loanType = LoanType::factory()->create(['loan_type_name' => 'Calamity Loan']);
+    $loan = Loan::factory()->create(['loan_type_id' => $loanType->loan_type_id]);
 
     $this->actingAs($admin)
-        ->delete("/admin/loan-types/{$loan->loan_type_id}")
+        ->delete("/admin/loan-types/{$loanType->loan_type_id}")
         ->assertRedirect(route('admin.loan-types.index'))
-        ->assertSessionHas('error');
+        ->assertSessionHas('status', 'Calamity Loan was deleted.');
 
-    expect(LoanType::find($loan->loan_type_id))->not->toBeNull();
+    // no longer offered, but the old loan still has it (soft delete)
+    expect(LoanType::find($loanType->loan_type_id))->toBeNull()
+        ->and(Loan::find($loan->loan_id)->loan_type_id)->toBe($loanType->loan_type_id);
+
+    expect($this->actingAs($admin)->get('/admin/loan-types')->assertOk()->viewData('loanTypes')->pluck('loan_type_name')->all())->not->toContain('Calamity Loan');
+    $this->actingAs($admin)->get('/admin/loans')->assertOk()->assertSee('Calamity Loan');
+});
+
+test('a deleted loan type cannot be chosen for a new loan', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    $member = Member::factory()->create();
+    $loanType = LoanType::factory()->create(['loan_type_name' => 'Calamity Loan']);
+    $loanType->delete();
+
+    $this->actingAs($employee)->get('/employee/loans/create')->assertOk()->assertDontSee('Calamity Loan');
+
+    $this->actingAs($employee)->post('/employee/loans', [
+        'borrower_id' => $member->member_id,
+        'loan_type_id' => $loanType->loan_type_id,
+        'loan_amount' => '20000',
+        'loan_term' => 12,
+    ])->assertSessionHasErrors('loan_type_id');
+
+    expect(Loan::count())->toBe(0);
+});
+
+test('an old loan still shows its deleted loan type on its page', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    $loanType = LoanType::factory()->create(['loan_type_name' => 'Calamity Loan']);
+    $loan = Loan::factory()->approved()->create(['loan_type_id' => $loanType->loan_type_id]);
+    $loanType->delete();
+
+    $this->actingAs($employee)->get("/employee/loans/{$loan->loan_id}/edit")->assertOk()
+        ->assertSee('Calamity Loan (no longer offered)');
 });
 
 test('members cannot change loan types', function () {

@@ -11,10 +11,9 @@ use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    // after logging in, send the user to the dashboard for their role
+    // send the user to their role's dashboard
     public function index()
     {
-        // e.g. admin.dashboard, employee.dashboard, or member.dashboard
         $routeName = Auth::user()->dashboardRouteName();
 
         if ($routeName == null) {
@@ -86,14 +85,14 @@ class DashboardController extends Controller
         $pendingCount = 0;
 
         if ($member) {
-            // every loan of this member, the cards are counted from this list so the page needs fewer queries
+            // all of this member's loans
             $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
                 ->select('loans.*', 'loan_types.loan_type_name')
                 ->where('loans.borrower_id', $member->member_id)
                 ->orderBy('loans.loan_id', 'desc')
                 ->get();
 
-            // every payment of this member, newest first
+            // this member's payments, newest first
             $payments = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
                 ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
                 ->select('payments.*', 'loan_types.loan_type_name')
@@ -102,7 +101,7 @@ class DashboardController extends Controller
                 ->orderBy('payments.payment_id', 'desc')
                 ->get();
 
-            // approved loans are the ones still being paid
+            // loans still being paid
             $activeLoans = $loans->where('status', 'approved');
             $remainingBalance = $activeLoans->sum('outstanding_balance');
             $pendingCount = $loans->where('status', 'pending')->count();

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 class MemberLoanController extends Controller
 {
-    // the logged in member's loans and payment history
+    // member's loans and payments
     public function index()
     {
         $member = Member::where('user_id', Auth::user()->user_id)->first();
@@ -21,7 +21,7 @@ class MemberLoanController extends Controller
         $payments = null;
 
         if ($member) {
-            // loans_page and payments_page keep the two tables' page numbers apart
+            // separate page numbers for each table
             $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
                 ->select('loans.*', 'loan_types.loan_type_name')
                 ->where('loans.borrower_id', $member->member_id)
@@ -40,7 +40,7 @@ class MemberLoanController extends Controller
         return view('member.loans.index', compact('member', 'loans', 'payments'));
     }
 
-    // the loan application form
+    // loan application form
     public function create()
     {
         $member = Member::where('user_id', Auth::user()->user_id)->first();
@@ -51,10 +51,10 @@ class MemberLoanController extends Controller
         return view('member.loans.create', compact('member', 'loanTypes', 'termOptions', 'interestRate'));
     }
 
-    // save a new loan application, it waits as "pending" until an employee approves it
+    // save application as pending
     public function store(Request $request)
     {
-        // only members with a member profile can apply for a loan
+        // must have a member profile
         $member = Member::where('user_id', Auth::user()->user_id)->first();
 
         if ($member == null) {
@@ -62,7 +62,7 @@ class MemberLoanController extends Controller
         }
 
         $inputs = $request->validate([
-            'loan_type_id' => ['required', 'integer', 'exists:loan_types,loan_type_id'],
+            'loan_type_id' => ['required', 'integer', 'exists:loan_types,loan_type_id,deleted_at,NULL'],
             'loan_amount' => ['required', 'numeric', 'decimal:0,2', 'min:'.Loan::MIN_AMOUNT, 'max:'.Loan::MAX_AMOUNT],
             'loan_term' => ['required', 'integer', 'in:'.implode(',', Loan::TERM_OPTIONS)],
         ], [
@@ -97,7 +97,7 @@ class MemberLoanController extends Controller
             ->with('status', "Your loan application #{$loan->loan_id} was sent. Please wait for an employee to approve it.");
     }
 
-    // record a payment on an approved loan, the loan becomes "paid" once nothing is owed
+    // pay a loan, marked paid when nothing is owed
     public function pay(Request $request, Loan $loan)
     {
         // members can only pay their own loans

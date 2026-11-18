@@ -138,3 +138,37 @@ test('members and loan types pages show 10 rows per page', function () {
     $this->actingAs($admin)->get('/admin/loan-types')->assertOk()->assertSee('Loan Type 10')->assertDontSee('Loan Type 11');
     $this->actingAs($admin)->get('/admin/loan-types?page=2')->assertOk()->assertSee('Loan Type 11');
 });
+
+test('members can be searched, filtered by account, and sorted', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $juan = createMember(['first_name' => 'Juan', 'last_name' => 'Dela Cruz', 'city' => 'Tagum City']);
+    $maria = createMember(['first_name' => 'Maria', 'last_name' => 'Santos', 'city' => 'Panabo City']);
+    $noAccount = createMember(['first_name' => 'Pedro', 'last_name' => 'Abad', 'user_id' => null]);
+    User::find($maria->user_id)->update(['acc_status' => 'inactive']);
+
+    $ids = fn (string $url) => $this->actingAs($admin)->get($url)->assertOk()->viewData('members')->pluck('member_id')->all();
+
+    expect($ids('/admin/members?search=juan dela'))->toBe([$juan->member_id])
+        ->and($ids('/admin/members?search=PANABO'))->toBe([$maria->member_id])
+        ->and($ids('/admin/members?account=inactive'))->toBe([$maria->member_id])
+        ->and($ids('/admin/members?account=none'))->toBe([$noAccount->member_id])
+        ->and($ids('/admin/members?sort=name&direction=asc'))->toBe([$noAccount->member_id, $juan->member_id, $maria->member_id]);
+
+    $this->actingAs($admin)->get('/admin/members?search=nobody')->assertOk()->assertSee('No members match these filters.');
+});
+
+test('members with loans show their loan count and cannot be deleted from the list', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    $borrower = createMember(['first_name' => 'Juan']);
+    $newMember = createMember(['first_name' => 'Maria']);
+    Loan::factory()->count(2)->state(['borrower_id' => $borrower->member_id])->create();
+
+    $members = $this->actingAs($employee)->get('/employee/members?sort=loans_count&direction=desc')->assertOk()
+        ->assertSee('Juan Dela Cruz cannot be deleted')
+        ->assertSee('Delete Maria Dela Cruz?')
+        ->assertDontSee('Delete Juan Dela Cruz?')
+        ->viewData('members');
+
+    expect($members->pluck('loans_count', 'member_id')->map(fn ($count) => (int) $count)->all())
+        ->toBe([$borrower->member_id => 2, $newMember->member_id => 0]);
+});

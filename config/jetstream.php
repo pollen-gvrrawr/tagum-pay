@@ -62,7 +62,8 @@ return [
         // Features::profilePhotos(),
         // Features::api(),
         // Features::teams(['invitations' => true]),
-        Features::accountDeletion(),
+        // turned off: members cannot delete their own account, an admin deletes accounts from the Users page
+        // Features::accountDeletion(),
     ],
 
     /*

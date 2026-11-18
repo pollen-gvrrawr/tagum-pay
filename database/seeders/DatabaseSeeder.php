@@ -11,8 +11,7 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed one local test account per role. All use the password "password".
-     * Accounts that already exist are skipped, so this is safe to run again.
+     * One test account per role, password is "password".
      */
     public function run(): void
     {

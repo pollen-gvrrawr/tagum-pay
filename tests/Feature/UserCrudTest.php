@@ -144,15 +144,58 @@ test('an admin can delete a user with no logged actions', function () {
     expect(Log::where('action', "Deleted user #{$user->user_id} (cashier01)")->exists())->toBeTrue();
 });
 
-test('admins cannot delete their own account or users with logged actions', function () {
+test('admins cannot delete their own account', function () {
     $admin = User::factory()->create(['role' => 'admin']);
-    $employee = User::factory()->create(['role' => 'employee']);
-    Log::create(['user_id' => $employee->user_id, 'action' => 'Added member #1', 'date' => now()]);
 
     $this->actingAs($admin)->delete("/admin/users/{$admin->user_id}")->assertSessionHas('error');
-    $this->actingAs($admin)->delete("/admin/users/{$employee->user_id}")->assertSessionHas('error');
 
-    expect(User::count())->toBe(2);
+    expect(User::find($admin->user_id))->not->toBeNull();
+});
+
+test('a user with logged actions can be deleted and their logs and member record are kept', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $member = Member::factory()->create(['first_name' => 'Juan', 'last_name' => 'Cruz']);
+    $user = User::find($member->user_id);
+    $user->update(['username' => 'jcruz']);
+    Log::create(['user_id' => $user->user_id, 'action' => 'Applied for loan #1', 'date' => now()]);
+
+    $this->actingAs($admin)->delete("/admin/users/{$user->user_id}")->assertSessionHas('status', 'jcruz was deleted.');
+
+    // soft deleted, logs still show the user
+    expect(User::find($user->user_id))->toBeNull()
+        ->and(User::withTrashed()->find($user->user_id)->deleted_at)->not->toBeNull()
+        ->and(Log::where('user_id', $user->user_id)->count())->toBe(1)
+        ->and(Member::find($member->member_id)->user_id)->toBeNull();
+
+    $this->actingAs($admin)->get('/admin/logs')->assertOk()->assertSee(['Applied for loan #1', 'jcruz', 'Deleted account']);
+    $this->actingAs($admin)->get('/admin/users')->assertOk()->assertDontSee('jcruz');
+});
+
+test('the username and email of a deleted user can be used again', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $user = User::factory()->create(['username' => 'cashier01', 'email' => 'cashier01@example.com']);
+
+    $this->actingAs($admin)->delete("/admin/users/{$user->user_id}")->assertSessionHas('status', 'cashier01 was deleted.');
+
+    $deleted = User::withTrashed()->find($user->user_id);
+
+    expect($deleted->username)->toBe("cashier01.deleted{$user->user_id}")
+        ->and($deleted->email)->toBe("deleted{$user->user_id}.cashier01@example.com");
+
+    $this->actingAs($admin)
+        ->post('/admin/users', newUserInput(['username' => 'cashier01', 'email' => 'cashier01@example.com']))
+        ->assertSessionHasNoErrors();
+
+    expect(User::where('username', 'cashier01')->count())->toBe(1);
+});
+
+test('a deleted user can no longer log in', function () {
+    $user = User::factory()->create(['username' => 'jcruz']);
+    $user->delete();
+
+    $this->post('/login', ['login' => 'jcruz', 'password' => 'password'])->assertSessionHasErrors();
+
+    $this->assertGuest();
 });
 
 test('employees cannot manage users', function () {

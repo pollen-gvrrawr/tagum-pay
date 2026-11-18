@@ -1,4 +1,4 @@
-{{-- A table header that sorts the table by its column. Clicking it again flips the order. --}}
+{{-- sortable header, click again to flip the order --}}
 @props(['column', 'sort', 'direction'])
 
 @php

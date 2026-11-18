@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 class PaymentController extends Controller
 {
-    // column name in the URL => what the database sorts by
+    // columns the table can be sorted by
     private const SORTABLE_COLUMNS = [
         'payment_id' => ['payments.payment_id'],
         'loan_id' => ['payments.loan_id'],
@@ -23,28 +23,27 @@ class PaymentController extends Controller
         'status' => ['loans.status'],
     ];
 
-    // every payment, filtered by borrower name, loan type, loan status, and the week, month, or year
-    // it was paid, and sorted by any column; summary cards sit above the table
+    // payments list with filters and sorting
     public function index(Request $request)
     {
-        // bad values in the URL are ignored, so a mistyped link still shows the table
+        // ignore invalid filter values
         $loanTypeId = ctype_digit((string) $request->loan_type) ? $request->loan_type : null;
         $status = in_array($request->status, Loan::STATUSES) ? $request->status : null;
 
-        // LOWER() on both sides makes the name search ignore upper and lower case
+        // search ignores upper/lower case
         $search = trim((string) $request->search);
         $searchWord = '%'.mb_strtolower($search).'%';
 
         $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'payment_date';
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'desc';
 
-        // the day that picks which week, month, or year to show, today if none was chosen
+        // chosen date, today by default
         $date = today();
         if ($request->date && strtotime($request->date)) {
             $date = Carbon::parse($request->date)->startOfDay();
         }
 
-        // first and last day of the chosen week, month, or year, or null for all time
+        // start and end of the chosen period
         $periodRange = null;
         if ($request->period == 'week') {
             $periodRange = [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()->startOfDay()];
@@ -54,7 +53,7 @@ class PaymentController extends Controller
             $periodRange = [$date->copy()->startOfYear(), $date->copy()->endOfYear()->startOfDay()];
         }
 
-        // joined so the table can show, filter, and sort by the loan, borrower, and loan type
+        // get loan, borrower, and loan type
         $query = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
             ->join('members', 'members.member_id', '=', 'loans.borrower_id')
             ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
@@ -66,7 +65,7 @@ class PaymentController extends Controller
                 'members.last_name as borrower_last_name',
                 'loan_types.loan_type_name'
             )
-            // the first name, last name, or whole name, e.g. "juan" or "juan dela cruz"
+            // first, last, or full name
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw('LOWER(members.first_name) LIKE ?', [$searchWord])
                 ->orWhereRaw('LOWER(members.last_name) LIKE ?', [$searchWord])
@@ -81,22 +80,22 @@ class PaymentController extends Controller
             $query->orderBy($column, $direction);
         }
 
-        // withQueryString() keeps the filters and sorting in the page 2, 3, ... links
+        // keep filters when changing pages
         $payments = $query->orderBy('payments.payment_id', $direction)->paginate(10)->withQueryString();
 
         $loanTypes = LoanType::orderBy('loan_type_name')->get();
 
-        // numbers for the cards above the payments table, these always cover every payment
+        // totals for the cards on top
         $totalCollected = Payment::sum('payment_amount');
         $paymentCount = Payment::count();
-        // money still owed on loans that have been approved and are being paid off
+        // total still owed
         $pendingPayments = Loan::where('status', 'approved')->sum('outstanding_balance');
         $loansBeingPaid = Loan::where('status', 'approved')->where('outstanding_balance', '>', 0)->count();
         $collectedThisMonth = Payment::whereBetween('payment_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])->sum('payment_amount');
         $awaitingApprovalAmount = Loan::where('status', 'pending')->sum('loan_amount');
         $awaitingApprovalCount = Loan::where('status', 'pending')->count();
 
-        // admin.payments.index or employee.payments.index, depending on who is logged in
+        // admin or employee view
         return view(Auth::user()->role.'.payments.index', compact(
             'payments',
             'loanTypes',
@@ -113,12 +112,12 @@ class PaymentController extends Controller
         ));
     }
 
-    // the record payment form, it lists the approved loans that still have money owed
+    // record payment form
     public function create(Request $request)
     {
         $payment = new Payment;
 
-        // joined so the loan list can show the borrower and loan type
+        // get borrower and loan type names
         $loans = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
             ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
             ->select(
@@ -128,17 +127,19 @@ class PaymentController extends Controller
                 'loan_types.loan_type_name'
             )
             ->where('loans.status', 'approved')
+            // only disbursed loans can be paid
+            ->whereNotNull('loans.date_disbursed')
             ->where('loans.outstanding_balance', '>', 0)
             ->orderBy('loans.loan_id')
             ->get();
 
-        // ?loan=5 picks loan #5 in the list
+        // preselect a loan from the URL
         $selectedLoanId = $request->loan;
 
         return view(Auth::user()->role.'.payments.create', compact('payment', 'loans', 'selectedLoanId'));
     }
 
-    // save a new payment and take it off the loan's balance
+    // save payment and lower the balance
     public function store(Request $request)
     {
         $inputs = $request->validate([
@@ -197,7 +198,7 @@ class PaymentController extends Controller
             ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} has ₱".number_format($remainingBalance, 2).' left to pay.');
     }
 
-    // the edit payment form, the loan of a payment cannot be changed
+    // edit payment form
     public function edit(Payment $payment)
     {
         $loan = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
@@ -214,7 +215,7 @@ class PaymentController extends Controller
         return view(Auth::user()->role.'.payments.edit', compact('payment', 'loan'));
     }
 
-    // change a payment's amount or date and fix the loan's balance to match
+    // update payment and fix the balance
     public function update(Request $request, Payment $payment)
     {
         $inputs = $request->validate([
@@ -224,7 +225,7 @@ class PaymentController extends Controller
 
         $loan = Loan::find($payment->loan_id);
 
-        // the old payment is given back first, so this is the most the new payment can be
+        // max amount, counting the old payment
         $balanceBeforePayment = round($loan->outstanding_balance + $payment->payment_amount, 2);
         $paymentAmount = round($inputs['payment_amount'], 2);
 
@@ -262,12 +263,12 @@ class PaymentController extends Controller
             ->with('status', "Payment #{$payment->payment_id} was saved. Loan #{$loan->loan_id} now has ₱".number_format($remainingBalance, 2).' left to pay.');
     }
 
-    // delete a payment and add its amount back to the loan's balance
+    // delete payment and add it back to the balance
     public function destroy(Payment $payment)
     {
         $loan = Loan::find($payment->loan_id);
 
-        // money is owed again, so a paid loan goes back to approved
+        // paid loan goes back to approved
         $loan->update([
             'outstanding_balance' => round($loan->outstanding_balance + $payment->payment_amount, 2),
             'status' => 'approved',
@@ -285,7 +286,7 @@ class PaymentController extends Controller
             ->with('status', "Payment #{$payment->payment_id} was deleted. ₱".number_format($payment->payment_amount, 2)." was added back to loan #{$loan->loan_id}.");
     }
 
-    // error messages for the record and edit payment forms
+    // custom error messages
     private function messages()
     {
         return [

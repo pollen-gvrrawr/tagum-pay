@@ -64,7 +64,7 @@
                                         </td>
                                         <td class="whitespace-nowrap px-6 py-3">
                                             @if ($loan->canReceivePayment())
-                                                <form method="POST" action="{{ route('member.loans.payments.store', $loan) }}" class="flex items-center gap-2">
+                                                <form method="POST" action="{{ route('member.loans.payments.store', $loan) }}" class="flex items-center gap-2" novalidate>
                                                     @csrf
                                                     <label for="payment_amount_{{ $loan->loan_id }}" class="sr-only">Payment amount for loan {{ $loan->loan_id }}</label>
                                                     <x-input id="payment_amount_{{ $loan->loan_id }}" name="payment_amount" type="number" step="0.01" min="0.01"
@@ -77,6 +77,8 @@
                                                 </form>
                                             @elseif ($loan->status == 'pending')
                                                 <span class="text-xs text-gray-500">Waiting for approval</span>
+                                            @elseif ($loan->status == 'approved' && $loan->date_disbursed == null)
+                                                <span class="text-xs text-gray-500">Approved, waiting for release</span>
                                             @else
                                                 <span class="text-xs text-gray-400">—</span>
                                             @endif

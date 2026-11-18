@@ -123,7 +123,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
-        // asks before deleting a payment, then sends the delete form
+        // confirm before deleting
         function confirmDelete(form) {
             Swal.fire({
                 icon: "warning",

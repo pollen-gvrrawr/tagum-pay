@@ -136,5 +136,7 @@
         @stack('modals')
 
         @livewireScripts
+
+        @include('elements.sweetalert')
     </body>
 </html>

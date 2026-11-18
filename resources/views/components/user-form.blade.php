@@ -1,15 +1,14 @@
-{{-- Add / edit user form for the admin pages. When editing, a blank password keeps the old one. --}}
+{{-- add/edit user form, blank password keeps the old one --}}
 @props(['user', 'member' => null, 'action', 'method' => 'POST', 'cancelUrl', 'submitLabel'])
 
 @php
     $selectClasses = 'mt-1.5 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500';
-    // red border and background for a field with an error
     $errorClasses = '!border-red-500 !bg-red-50 focus:!border-red-500 focus:!ring-red-500';
     $editing = $method !== 'POST';
     $isSelf = $editing && $user->user_id == Auth::user()->user_id;
 @endphp
 
-{{-- novalidate turns off the browser's own popups, so our red error messages are shown instead --}}
+{{-- show our own error messages --}}
 <form method="POST" action="{{ $action }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
       x-data="{
           firstName: @js((string) old('first_name', $user->first_name)),
@@ -161,7 +160,7 @@
         </div>
     </div>
 
-    {{-- preview of the account as it will be saved --}}
+    {{-- account preview --}}
     <aside class="relative h-fit overflow-hidden rounded-2xl bg-brand-900 p-6 text-white">
         <div class="absolute -right-14 -top-14 size-40 rounded-full bg-brand-700/50" aria-hidden="true"></div>
 

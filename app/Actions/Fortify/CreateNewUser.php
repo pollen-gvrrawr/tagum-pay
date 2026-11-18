@@ -2,6 +2,7 @@
 
 namespace App\Actions\Fortify;
 
+use App\Models\Log;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -14,8 +15,7 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules;
 
     /**
-     * Validate and register a new member: the login account goes to the users table,
-     * and the contact and address details go to a members row linked to it.
+     * Register a new member and their login account.
      *
      * @param  array<string, string>  $input
      */
@@ -44,7 +44,7 @@ class CreateNewUser implements CreatesNewUsers
             'zip_code' => __('ZIP code'),
         ])->validate();
 
-        return DB::transaction(function () use ($input): User {
+        $user = DB::transaction(function () use ($input): User {
             $user = User::create([
                 'first_name' => $input['first_name'],
                 'middle_name' => $input['middle_name'] ?? null,
@@ -71,5 +71,13 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+
+        Log::create([
+            'user_id' => $user->user_id,
+            'action' => "Registered as a member (user #{$user->user_id})",
+            'date' => now(),
+        ]);
+
+        return $user;
     }
 }

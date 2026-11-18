@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -22,6 +23,9 @@ class User extends Authenticatable implements MustVerifyEmail
 
     use HasProfilePhoto;
     use Notifiable;
+
+    // soft delete
+    use SoftDeletes;
     use TwoFactorAuthenticatable;
 
     protected $table = 'users';
@@ -67,7 +71,7 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * Get the member profile (contact and address) linked to this account.
+     * The member linked to this account.
      *
      * @return HasOne<Member, $this>
      */
@@ -90,9 +94,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Full name built from first name, middle initial, and last name.
-     * Jetstream's views and default avatar read `$user->name`, so this
-     * keeps them working even though the table has no `name` column.
+     * Full name, used by Jetstream's pages.
      */
     protected function name(): Attribute
     {
@@ -119,8 +121,7 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Name of the dashboard route for this user's role, e.g. `admin.dashboard`.
-     * Returns null for an unknown role.
+     * Dashboard route for the user's role.
      */
     public function dashboardRouteName(): ?string
     {

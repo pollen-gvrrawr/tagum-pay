@@ -16,7 +16,7 @@ test('loans page lists every loan with its borrower, type, and status', function
     $this->actingAs($user)
         ->get("/{$role}/loans")
         ->assertOk()
-        ->assertSee(['Juana', 'Reyes', 'Tuition Fee Loan', '₱12,345.00', '₱67,890.00', 'pending', 'approved', 'Date Approved']);
+        ->assertSee(['Juana', 'Reyes', 'Tuition Fee Loan', '₱12,345.00', '₱67,890.00', 'pending', 'approved', 'Date Applied', 'Disbursed']);
 })->with(['admin', 'employee']);
 
 test('loans page can be filtered by status', function () {

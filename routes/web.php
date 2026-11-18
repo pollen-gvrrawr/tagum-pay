@@ -18,18 +18,22 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'submit'])->middleware('throttle:login')->name('login.store');
 });
 
+Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
+
 Route::middleware([
     'auth:sanctum',
     config('jetstream.auth_session'),
     'verified',
 ])->group(function () {
-    // Redirects to the dashboard for the user's role (admin, employee, or member).
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
-        Route::resource('members', MemberController::class);
-        Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
+        Route::resource('members', MemberController::class)->except(['show']);
+        Route::resource('loans', LoanController::class)->except(['show']);
+        Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
+        Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
+        Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
         Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
         Route::resource('users', UserController::class)->except(['show']);
@@ -38,8 +42,11 @@ Route::middleware([
 
     Route::middleware('role:employee')->prefix('employee')->name('employee.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'employee'])->name('dashboard');
-        Route::resource('members', MemberController::class);
-        Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
+        Route::resource('members', MemberController::class)->except(['show']);
+        Route::resource('loans', LoanController::class)->except(['show']);
+        Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
+        Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
+        Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
         Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
     });

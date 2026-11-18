@@ -282,9 +282,9 @@ test('the borrower search works together with the other filters and stays in the
         ->assertSee('search=juan&amp;page=2', false);
 });
 
-test('the search box is only on the payments page', function () {
+test('the payments and loans pages both have the search box', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
     $this->actingAs($admin)->get('/admin/payments')->assertOk()->assertSee('Search borrower...');
-    $this->actingAs($admin)->get('/admin/loans')->assertOk()->assertDontSee('Search borrower...');
+    $this->actingAs($admin)->get('/admin/loans')->assertOk()->assertSee('Search borrower...');
 });

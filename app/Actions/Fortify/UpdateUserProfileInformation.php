@@ -2,6 +2,7 @@
 
 namespace App\Actions\Fortify;
 
+use App\Models\Log;
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Validator;
@@ -58,11 +59,17 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $user->forceFill($attributes)->save();
         }
 
-        // Keep the linked member record's name in sync.
+        // update the member's name too
         $user->member?->update([
             'first_name' => $attributes['first_name'],
             'middle_name' => $attributes['middle_name'],
             'last_name' => $attributes['last_name'],
+        ]);
+
+        Log::create([
+            'user_id' => $user->user_id,
+            'action' => 'Updated own profile',
+            'date' => now(),
         ]);
     }
 }

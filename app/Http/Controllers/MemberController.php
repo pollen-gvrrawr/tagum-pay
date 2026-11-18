@@ -9,26 +9,67 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-// Members tab for admins and employees. Each page renders admin.members.* or
-// employee.members.*, depending on who is logged in.
+// Members page for admins and employees
 class MemberController extends Controller
 {
-    public function index()
-    {
-        // joined so the table can show each member's login account
-        $members = Member::leftJoin('users', 'users.user_id', '=', 'members.user_id')
-            ->select('members.*', 'users.username', 'users.acc_status')
-            ->orderBy('members.member_id')
-            ->paginate(10);
+    // columns the table can be sorted by
+    private const SORTABLE_COLUMNS = [
+        'member_id' => ['members.member_id'],
+        'name' => ['members.last_name', 'members.first_name'],
+        'address' => ['members.city', 'members.barangay'],
+        'account' => ['users.username'],
+        'loans_count' => ['loans_count'],
+        'created_at' => ['members.created_at'],
+    ];
 
-        return view(Auth::user()->role.'.members.index', compact('members'));
+    // members list with search, account filter, and sorting
+    public function index(Request $request)
+    {
+        // ignore invalid filter values
+        $account = in_array($request->account, ['active', 'inactive', 'none']) ? $request->account : null;
+
+        // search ignores upper/lower case
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'member_id';
+        $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
+
+        // get login account and loan count
+        $query = Member::leftJoin('users', 'users.user_id', '=', 'members.user_id')
+            ->leftJoin('loans', 'loans.borrower_id', '=', 'members.member_id')
+            ->select('members.*', 'users.username', 'users.acc_status')
+            ->selectRaw('count(loans.loan_id) as loans_count')
+            // search name, contact, address, or username
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(members.first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(members.first_name || ' ' || members.last_name) LIKE ?", [$searchWord])
+                ->orWhereRaw('members.contact_no LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.barangay) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.city) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(users.username) LIKE ?', [$searchWord])))
+            ->when($account == 'active', fn ($query) => $query->where('users.acc_status', 'active'))
+            ->when($account == 'inactive', fn ($query) => $query->where('users.acc_status', 'inactive'))
+            ->when($account == 'none', fn ($query) => $query->whereNull('users.user_id'))
+            // one row per member
+            ->groupBy('members.member_id', 'users.username', 'users.acc_status');
+
+        foreach (self::SORTABLE_COLUMNS[$sort] as $column) {
+            $query->orderBy($column, $direction);
+        }
+
+        // keep filters when changing pages
+        $members = $query->orderBy('members.member_id', $direction)->paginate(10)->withQueryString();
+
+        return view(Auth::user()->role.'.members.index', compact('members', 'search', 'account', 'sort', 'direction'));
     }
 
     public function create()
     {
         $member = new Member;
 
-        // member-role accounts that are not linked to a member yet
+        // member accounts not linked yet
         $linkedUserIds = Member::whereNotNull('user_id')->pluck('user_id');
         $accounts = User::where('role', 'member')
             ->whereNotIn('user_id', $linkedUserIds)
@@ -51,7 +92,7 @@ class MemberController extends Controller
             'city' => ['required', 'string', 'max:255'],
             'province' => ['required', 'string', 'max:255'],
             'zip_code' => ['required', 'digits:4'],
-            // optional: a member-role login account that is not linked to another member yet
+            // optional login account
             'user_id' => ['nullable', 'integer', 'exists:users,user_id', 'unique:members,user_id'],
         ], $this->messages());
 
@@ -69,13 +110,14 @@ class MemberController extends Controller
             'date' => now(),
         ]);
 
-        return redirect()->route(Auth::user()->role.'.members.show', $member)
+        return redirect()->route(Auth::user()->role.'.members.edit', $member)
             ->with('status', "{$member->first_name} {$member->last_name} was added as a member.");
     }
 
-    public function show(Member $member)
+    // member details and their loans
+    public function edit(Member $member)
     {
-        // the login account of this member, null if it has none
+        // member's login account
         $user = User::where('user_id', $member->user_id)->first();
 
         // this member's loans, newest first
@@ -85,12 +127,11 @@ class MemberController extends Controller
             ->orderBy('loans.loan_id', 'desc')
             ->get();
 
-        return view(Auth::user()->role.'.members.show', compact('member', 'user', 'loans'));
-    }
+        // total borrowed and still owed
+        $totalBorrowed = $loans->whereIn('status', ['approved', 'paid'])->sum('loan_amount');
+        $totalOwed = $loans->where('status', 'approved')->sum('outstanding_balance');
 
-    public function edit(Member $member)
-    {
-        // member-role accounts that are not linked to a member yet, plus this member's own account
+        // unlinked accounts plus this member's own
         $linkedUserIds = Member::whereNotNull('user_id')
             ->where('member_id', '!=', $member->member_id)
             ->pluck('user_id');
@@ -99,7 +140,7 @@ class MemberController extends Controller
             ->orderBy('username')
             ->get();
 
-        return view(Auth::user()->role.'.members.edit', compact('member', 'accounts'));
+        return view(Auth::user()->role.'.members.edit', compact('member', 'user', 'loans', 'totalBorrowed', 'totalOwed', 'accounts'));
     }
 
     public function update(Request $request, Member $member)
@@ -115,7 +156,7 @@ class MemberController extends Controller
             'city' => ['required', 'string', 'max:255'],
             'province' => ['required', 'string', 'max:255'],
             'zip_code' => ['required', 'digits:4'],
-            // the account can stay linked to this member, but not to another one
+            // can't use another member's account
             'user_id' => ['nullable', 'integer', 'exists:users,user_id', 'unique:members,user_id,'.$member->member_id.',member_id'],
         ], $this->messages());
 
@@ -133,17 +174,21 @@ class MemberController extends Controller
             'date' => now(),
         ]);
 
-        return redirect()->route(Auth::user()->role.'.members.show', $member)
+        return redirect()->route(Auth::user()->role.'.members.edit', $member)
             ->with('status', 'The member details were saved.');
     }
 
-    // members with loans are kept, because deleting them would also delete their loans and payment history
+    // soft delete, loans are kept
+    // employees can only delete members with no loans
     public function destroy(Member $member)
     {
-        if (Loan::where('borrower_id', $member->member_id)->exists()) {
-            return redirect()->route(Auth::user()->role.'.members.show', $member)
-                ->with('error', 'This member has loans, so they cannot be deleted. Their loan and payment records must be kept.');
+        if (Auth::user()->role != 'admin' && Loan::where('borrower_id', $member->member_id)->exists()) {
+            return redirect()->route(Auth::user()->role.'.members.index')
+                ->with('error', 'This member has loans, so only an admin can delete them.');
         }
+
+        // unlink the login account
+        $member->update(['user_id' => null]);
 
         $name = "{$member->first_name} {$member->last_name}";
         $member->delete();
@@ -158,7 +203,7 @@ class MemberController extends Controller
             ->with('status', "{$name} was deleted.");
     }
 
-    // error messages for the add and edit member forms
+    // custom error messages
     private function messages()
     {
         return [

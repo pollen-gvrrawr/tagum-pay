@@ -11,9 +11,7 @@ use Illuminate\Database\Seeder;
 class LoanSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
      * Run LoanTypeSeeder and MemberSeeder first.
-     * Every loan has 5% interest, and payments are made monthly after the loan is released.
      */
     public function run(): void
     {

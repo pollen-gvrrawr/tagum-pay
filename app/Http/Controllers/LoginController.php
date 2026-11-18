@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Log;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Pipeline;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
 use Laravel\Fortify\Actions\CanonicalizeUsername;
@@ -20,11 +22,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Validate the login form, then log the user in through Jetstream's backend (Fortify).
-     *
-     * The steps run in order: lowercase the login, send 2FA users to their code
-     * screen, check the credentials (App\Actions\Fortify\AuthenticateUser), and
-     * start the session.
+     * Check the login form and log the user in.
      */
     public function submit(Request $request): Response
     {
@@ -41,7 +39,7 @@ class LoginController extends Controller
             ]
         );
 
-        return (new Pipeline(app()))
+        $response = (new Pipeline(app()))
             ->send($request)
             ->through([
                 CanonicalizeUsername::class,
@@ -50,5 +48,33 @@ class LoginController extends Controller
                 PrepareAuthenticatedSession::class,
             ])
             ->then(fn () => app(LoginResponse::class));
+
+        // only log successful logins
+        if (Auth::check()) {
+            Log::create([
+                'user_id' => Auth::user()->user_id,
+                'action' => 'Logged in',
+                'date' => now(),
+            ]);
+        }
+
+        return $response;
+    }
+
+    // log the logout, then end the session
+    public function logout(Request $request)
+    {
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => 'Logged out',
+            'date' => now(),
+        ]);
+
+        Auth::guard('web')->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }

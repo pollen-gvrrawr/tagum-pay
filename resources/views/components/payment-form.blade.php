@@ -1,19 +1,18 @@
-{{-- Record / edit payment form, shared by the admin and employee pages. Editing keeps the payment's loan. --}}
+{{-- record/edit payment form --}}
 @props(['payment', 'loans' => null, 'loan' => null, 'selectedLoanId' => null, 'action', 'method' => 'POST', 'cancelUrl', 'submitLabel'])
 
 @php
     $selectClasses = 'mt-1.5 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500';
-    // red border and background for a field with an error
     $errorClasses = '!border-red-500 !bg-red-50 focus:!border-red-500 focus:!ring-red-500';
     $paymentDate = $payment->payment_date ? date('Y-m-d', strtotime($payment->payment_date)) : today()->toDateString();
 
-    // the loan shown in the summary: the payment's loan when editing, or the chosen loan when recording
+    // loan for the summary
     $summaryLoan = $loan ? $loan : $loans->firstWhere('loan_id', old('loan_id', $selectedLoanId));
 
     $balance = 0;
     $total = 0;
     if ($summaryLoan) {
-        // when editing, this payment's old amount is added back first
+        // add back the old amount when editing
         $balance = $loan ? $loan->outstanding_balance + $payment->payment_amount : $summaryLoan->outstanding_balance;
         $total = App\Models\Loan::totalPayable($summaryLoan->loan_amount, $summaryLoan->interest_rate);
     }
@@ -23,7 +22,7 @@
     $paidPercent = $total > 0 ? round(($total - $balanceAfter) / $total * 100) : 0;
 @endphp
 
-{{-- novalidate turns off the browser's own popups, so our red error messages are shown instead --}}
+{{-- show our own error messages --}}
 <form method="POST" action="{{ $action }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
       x-on:submit="if (tooMuch()) $event.preventDefault()"
       x-data="{
@@ -123,7 +122,7 @@
                                  required step="0.01" placeholder="0.00"
                                  x-bind:aria-invalid="tooMuch() || {{ $errors->has('payment_amount') ? 'true' : 'false' }}" />
                     </div>
-                    {{-- shown while typing an amount that is more than the balance --}}
+                    {{-- amount is over the balance --}}
                     <p x-show="tooMuch()" x-cloak class="mt-1.5 text-sm text-red-600"
                        x-text="'The payment cannot be more than the balance of ' + peso(balance) + '.'"></p>
                     <div x-show="! tooMuch()">
@@ -150,7 +149,7 @@
         </div>
     </div>
 
-    {{-- summary of the loan before and after this payment --}}
+    {{-- payment summary --}}
     <aside class="relative h-fit overflow-hidden rounded-2xl bg-brand-900 p-6 text-white">
         <div class="absolute -right-14 -top-14 size-40 rounded-full bg-brand-700/50" aria-hidden="true"></div>
 
@@ -194,7 +193,8 @@
 
                 <p x-show="balance > 0 && Number(amount).toFixed(2) == balance.toFixed(2)" x-cloak
                    class="mt-4 rounded-lg bg-gold-400 px-3 py-2 text-sm font-semibold text-brand-900">
-                    This loan will be fully paid.
+                    {{-- was paid or will be paid --}}
+                    {{ $loan && $loan->status == 'paid' ? 'This loan was fully paid.' : 'This loan will be fully paid.' }}
                 </p>
                 <p x-show="tooMuch()" x-cloak
                    class="mt-4 rounded-lg bg-red-500/20 px-3 py-2 text-sm font-semibold text-red-100">

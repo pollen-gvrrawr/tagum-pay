@@ -8,11 +8,10 @@ use App\Models\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-// Loan Types tab for admins and employees. Each page renders admin.loan-types.* or
-// employee.loan-types.*, depending on who is logged in.
+// Loan types page for admins and employees
 class LoanTypeController extends Controller
 {
-    // column name in the URL => what the database sorts by
+    // columns the table can be sorted by
     private const SORTABLE_COLUMNS = [
         'loan_type_id' => 'loan_types.loan_type_id',
         'loan_type_name' => 'loan_types.loan_type_name',
@@ -20,37 +19,37 @@ class LoanTypeController extends Controller
         'created_at' => 'loan_types.created_at',
     ];
 
-    // every loan type, filtered by a search word and whether loans use it, and sorted by any column
+    // loan types list with search and sorting
     public function index(Request $request)
     {
-        // bad values in the URL are ignored, so a mistyped link still shows the table
+        // ignore invalid filter values
         $usage = in_array($request->usage, ['used', 'unused']) ? $request->usage : null;
 
-        // LOWER() on both sides makes the search ignore upper and lower case
+        // search ignores upper/lower case
         $search = trim((string) $request->search);
         $searchWord = '%'.mb_strtolower($search).'%';
 
         $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'loan_type_id';
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
 
-        // loans_count = how many loans use each loan type
+        // count loans per loan type
         $loanTypes = LoanType::leftJoin('loans', 'loans.loan_type_id', '=', 'loan_types.loan_type_id')
             ->select('loan_types.*')
             ->selectRaw('count(loans.loan_id) as loans_count')
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw('LOWER(loan_types.loan_type_name) LIKE ?', [$searchWord])
                 ->orWhereRaw('LOWER(loan_types.description) LIKE ?', [$searchWord])))
-            ->groupBy('loan_types.loan_type_id', 'loan_types.loan_type_name', 'loan_types.description', 'loan_types.created_at', 'loan_types.updated_at')
-            // havingRaw because the count is only known after grouping
+            ->groupBy('loan_types.loan_type_id', 'loan_types.loan_type_name', 'loan_types.description', 'loan_types.created_at', 'loan_types.updated_at', 'loan_types.deleted_at')
+            // filter by loan count
             ->when($usage == 'used', fn ($query) => $query->havingRaw('count(loans.loan_id) > 0'))
             ->when($usage == 'unused', fn ($query) => $query->havingRaw('count(loans.loan_id) = 0'))
             ->orderBy(self::SORTABLE_COLUMNS[$sort], $direction)
             ->orderBy('loan_types.loan_type_id', $direction)
-            // withQueryString() keeps the filters and sorting in the page 2, 3, ... links
+            // keep filters when changing pages
             ->paginate(10)
             ->withQueryString();
 
-        // admin.loan-types.index or employee.loan-types.index, depending on who is logged in
+        // admin or employee view
         return view(Auth::user()->role.'.loan-types.index', compact('loanTypes', 'search', 'usage', 'sort', 'direction'));
     }
 
@@ -82,7 +81,7 @@ class LoanTypeController extends Controller
 
     public function edit(LoanType $loanType)
     {
-        // shown on the form, so staff know the change also shows on these loans
+        // loans using this type
         $loansCount = Loan::where('loan_type_id', $loanType->loan_type_id)->count();
 
         return view(Auth::user()->role.'.loan-types.edit', compact('loanType', 'loansCount'));
@@ -91,7 +90,7 @@ class LoanTypeController extends Controller
     public function update(Request $request, LoanType $loanType)
     {
         $inputs = $request->validate([
-            // the name can stay the same, but cannot be the name of another loan type
+            // name must be unique
             'loan_type_name' => ['required', 'string', 'max:255', 'unique:loan_types,loan_type_name,'.$loanType->loan_type_id.',loan_type_id'],
             'description' => ['nullable', 'string', 'max:1000'],
         ], $this->messages());
@@ -108,14 +107,9 @@ class LoanTypeController extends Controller
             ->with('status', "{$loanType->loan_type_name} was saved.");
     }
 
-    // loan types used by loans are kept, because the loans need them
     public function destroy(LoanType $loanType)
     {
-        if (Loan::where('loan_type_id', $loanType->loan_type_id)->exists()) {
-            return redirect()->route(Auth::user()->role.'.loan-types.index')
-                ->with('error', "{$loanType->loan_type_name} is used by loans, so it cannot be deleted.");
-        }
-
+        // soft delete, old loans keep the name
         $loanType->delete();
 
         Log::create([
@@ -128,7 +122,7 @@ class LoanTypeController extends Controller
             ->with('status', "{$loanType->loan_type_name} was deleted.");
     }
 
-    // error messages for the add and edit loan type forms
+    // custom error messages
     private function messages()
     {
         return [

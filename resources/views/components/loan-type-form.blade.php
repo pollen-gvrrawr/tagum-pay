@@ -1,13 +1,12 @@
-{{-- Add / edit loan type form, shared by the admin and employee pages. --}}
+{{-- add/edit loan type form --}}
 @props(['loanType', 'loansCount' => 0, 'action', 'method' => 'POST', 'cancelUrl', 'submitLabel'])
 
 @php
-    // red border and background for a field with an error
     $errorClasses = '!border-red-500 !bg-red-50 focus:!border-red-500 focus:!ring-red-500';
     $editing = $method !== 'POST';
 @endphp
 
-{{-- novalidate turns off the browser's own popups, so our red error messages are shown instead --}}
+{{-- show our own error messages --}}
 <form method="POST" action="{{ $action }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
       x-data="{
           name: @js((string) old('loan_type_name', $loanType->loan_type_name)),
@@ -57,7 +56,7 @@
         </div>
     </div>
 
-    {{-- preview of the loan type as members will see it --}}
+    {{-- loan type preview --}}
     <aside class="relative h-fit overflow-hidden rounded-2xl bg-brand-900 p-6 text-white">
         <div class="absolute -right-14 -top-14 size-40 rounded-full bg-brand-700/50" aria-hidden="true"></div>
 

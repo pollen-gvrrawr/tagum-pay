@@ -16,6 +16,10 @@
 
             <div>
                 <form method="GET" action="{{ route('admin.logs.index') }}" class="flex flex-wrap items-center gap-2">
+                    {{-- keep the current sort when filtering --}}
+                    <input type="hidden" name="sort" value="{{ $sort }}">
+                    <input type="hidden" name="direction" value="{{ $direction }}">
+
                     <input name="search" type="search" value="{{ $search }}" placeholder="Search action, name, or username..."
                            aria-label="Search" class="{{ $inputClasses }} w-72">
 
@@ -30,7 +34,7 @@
                     </button>
 
                     @if ($hasFilters)
-                        <a href="{{ route('admin.logs.index') }}"
+                        <a href="{{ route('admin.logs.index', ['sort' => $sort, 'direction' => $direction]) }}"
                            class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                             Clear filters
                         </a>
@@ -55,11 +59,11 @@
             <table class="w-full text-left text-sm">
                 <thead class="bg-brand-800 text-xs font-semibold uppercase tracking-wider text-white">
                     <tr>
-                        <th class="w-px px-6 py-3">ID</th>
-                        <th class="w-[25%] px-6 py-3">User</th>
-                        <th class="w-[12%] px-6 py-3">Role</th>
-                        <th class="px-6 py-3">Action</th>
-                        <th class="w-[16%] px-6 py-3">Date and Time</th>
+                        <x-sortable-header column="log_id" :sort="$sort" :direction="$direction" class="w-px">ID</x-sortable-header>
+                        <x-sortable-header column="user" :sort="$sort" :direction="$direction" class="w-[25%]">User</x-sortable-header>
+                        <x-sortable-header column="role" :sort="$sort" :direction="$direction" class="w-[12%]">Role</x-sortable-header>
+                        <x-sortable-header column="action" :sort="$sort" :direction="$direction">Action</x-sortable-header>
+                        <x-sortable-header column="date" :sort="$sort" :direction="$direction" class="w-[16%]">Date and Time</x-sortable-header>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
@@ -70,6 +74,10 @@
                                 @if ($log->username)
                                     <p class="font-medium text-gray-900">{{ $log->first_name }} {{ $log->last_name }}</p>
                                     <p class="text-xs text-gray-500">{{ $log->username }}</p>
+                                    @if ($log->user_deleted_at)
+                                        {{-- user was deleted --}}
+                                        <span class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">Deleted account</span>
+                                    @endif
                                 @else
                                     <p class="text-gray-500">Unknown user</p>
                                 @endif

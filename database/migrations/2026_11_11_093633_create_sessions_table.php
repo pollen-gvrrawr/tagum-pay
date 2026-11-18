@@ -21,8 +21,7 @@ return new class extends Migration
             $table->integer('last_activity')->index();
         });
 
-        // Like the other tables on Supabase, turn on row level security so session
-        // data cannot be read through Supabase's public API. Laravel still has access.
+        // turn on RLS like the other tables
         if (DB::getDriverName() === 'pgsql') {
             DB::statement('alter table sessions enable row level security');
         }

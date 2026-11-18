@@ -9,9 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserHasRole
 {
     /**
-     * Only let the request through when the logged in user has one of the given roles.
-     *
-     * Usage in routes: `->middleware('role:admin')` or `->middleware('role:admin,employee')`.
+     * Only allow users with the given roles, e.g. role:admin,employee.
      *
      * @param  Closure(Request): (Response)  $next
      */

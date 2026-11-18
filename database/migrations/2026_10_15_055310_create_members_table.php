@@ -12,20 +12,20 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('members', function (Blueprint $table) {
-            $table->id("member_id");
-            // not all members are users, so user_id can be null
-            $table->foreignId("user_id")->nullable()->unique()->constrained("users", "user_id")->nullOnDelete();
-            $table->string("first_name");
-            $table->string("middle_name")->nullable();
-            $table->string("last_name");
-            $table->string("contact_no");
-            $table->string("house_no");
-            $table->string("street");
-            $table->string("barangay");
-            $table->string("city");
-            $table->string("province");
-            $table->string("zip_code", 4);
-            $table->string("acc_status");
+            $table->id('member_id');
+            // login account is optional
+            $table->foreignId('user_id')->nullable()->unique()->constrained('users', 'user_id')->nullOnDelete();
+            $table->string('first_name');
+            $table->string('middle_name')->nullable();
+            $table->string('last_name');
+            $table->string('contact_no');
+            $table->string('house_no');
+            $table->string('street');
+            $table->string('barangay');
+            $table->string('city');
+            $table->string('province');
+            $table->string('zip_code', 4);
+            $table->string('acc_status');
             $table->timestamps();
         });
     }

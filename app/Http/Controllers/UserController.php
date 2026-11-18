@@ -9,10 +9,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
-// Users tab, admins only. Admins add, edit, and delete the login accounts of every role.
+// Users page, admins only
 class UserController extends Controller
 {
-    // column name in the URL => what the database sorts by
+    // columns the table can be sorted by
     private const SORTABLE_COLUMNS = [
         'user_id' => ['user_id'],
         'name' => ['last_name', 'first_name'],
@@ -23,14 +23,14 @@ class UserController extends Controller
         'created_at' => ['created_at'],
     ];
 
-    // every user, filtered by a search word, role, and account status, and sorted by any column
+    // users list with filters and sorting
     public function index(Request $request)
     {
-        // bad values in the URL are ignored, so a mistyped link still shows the table
+        // ignore invalid filter values
         $role = in_array($request->role, ['admin', 'employee', 'member']) ? $request->role : null;
         $status = in_array($request->acc_status, ['active', 'inactive']) ? $request->acc_status : null;
 
-        // LOWER() on both sides makes the search ignore upper and lower case
+        // search ignores upper/lower case
         $search = trim((string) $request->search);
         $searchWord = '%'.mb_strtolower($search).'%';
 
@@ -38,7 +38,7 @@ class UserController extends Controller
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
 
         $query = User::query()
-            // the first name, last name, whole name, username, or email
+            // search name, username, or email
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw('LOWER(first_name) LIKE ?', [$searchWord])
                 ->orWhereRaw('LOWER(last_name) LIKE ?', [$searchWord])
@@ -52,16 +52,10 @@ class UserController extends Controller
             $query->orderBy($column, $direction);
         }
 
-        // withQueryString() keeps the filters and sorting in the page 2, 3, ... links
+        // keep filters when changing pages
         $users = $query->orderBy('user_id', $direction)->paginate(10)->withQueryString();
 
-        // users who have done something in the logs cannot be deleted, so their delete button is turned off
-        $usersWithLogs = Log::whereIn('user_id', $users->pluck('user_id'))
-            ->distinct()
-            ->pluck('user_id')
-            ->toArray();
-
-        return view('admin.users.index', compact('users', 'usersWithLogs', 'search', 'role', 'status', 'sort', 'direction'));
+        return view('admin.users.index', compact('users', 'search', 'role', 'status', 'sort', 'direction'));
     }
 
     public function create()
@@ -85,7 +79,7 @@ class UserController extends Controller
         ], $this->messages());
 
         $inputs['password'] = Hash::make($inputs['password']);
-        // the admin made this account, so it does not need to verify its email first
+        // no email verification needed
         $inputs['email_verified_at'] = now();
 
         $user = User::create($inputs);
@@ -102,7 +96,7 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
-        // the member this account is linked to, null if it has none
+        // linked member
         $member = Member::where('user_id', $user->user_id)->first();
 
         return view('admin.users.edit', compact('user', 'member'));
@@ -114,12 +108,12 @@ class UserController extends Controller
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            // the username and email can stay the same, but cannot be another user's
+            // must be unique
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username,'.$user->user_id.',user_id'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->user_id.',user_id'],
             'role' => ['required', 'in:admin,employee,member'],
             'acc_status' => ['required', 'in:active,inactive'],
-            // left blank to keep the old password
+            // blank keeps the old password
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ], $this->messages());
 
@@ -160,7 +154,6 @@ class UserController extends Controller
             ->with('status', "{$user->username} was saved.");
     }
 
-    // users with logged actions are kept, so the logs still show who did what
     public function destroy(User $user)
     {
         if ($user->user_id == Auth::user()->user_id) {
@@ -168,25 +161,31 @@ class UserController extends Controller
                 ->with('error', 'You cannot delete your own account.');
         }
 
-        if (Log::where('user_id', $user->user_id)->exists()) {
-            return redirect()->route('admin.users.index')
-                ->with('error', "{$user->username} has actions in the logs, so it cannot be deleted. Set the account to inactive instead.");
-        }
+        // unlink the member
+        Member::where('user_id', $user->user_id)->update(['user_id' => null]);
 
-        // a linked member is kept, it just has no login account anymore
+        $username = $user->username;
+
+        // free up the username and email
+        $user->update([
+            'username' => $user->username.'.deleted'.$user->user_id,
+            'email' => 'deleted'.$user->user_id.'.'.$user->email,
+        ]);
+
+        // soft delete, logs are kept
         $user->delete();
 
         Log::create([
             'user_id' => Auth::user()->user_id,
-            'action' => "Deleted user #{$user->user_id} ({$user->username})",
+            'action' => "Deleted user #{$user->user_id} ({$username})",
             'date' => now(),
         ]);
 
         return redirect()->route('admin.users.index')
-            ->with('status', "{$user->username} was deleted.");
+            ->with('status', "{$username} was deleted.");
     }
 
-    // error messages for the add and edit user forms
+    // custom error messages
     private function messages()
     {
         return [
