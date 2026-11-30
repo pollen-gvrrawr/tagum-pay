@@ -311,14 +311,18 @@ class LoanController extends Controller
     {
         return [
             'borrower_id.required' => 'Please choose a member.',
+            'borrower_id.integer' => 'Please choose a member from the list.',
             'borrower_id.exists' => 'Please choose a member from the list.',
             'loan_type_id.required' => 'Please choose a loan type.',
+            'loan_type_id.integer' => 'Please choose a loan type from the list.',
             'loan_type_id.exists' => 'Please choose a loan type from the list.',
             'loan_amount.required' => 'Please enter the loan amount.',
+            'loan_amount.numeric' => 'The loan amount must be a number.',
             'loan_amount.decimal' => 'The loan amount can have at most 2 decimal places.',
             'loan_amount.min' => 'The smallest loan is ₱'.number_format(Loan::MIN_AMOUNT).'.',
             'loan_amount.max' => 'The largest loan is ₱'.number_format(Loan::MAX_AMOUNT).'.',
             'loan_term.required' => 'Please choose a loan term.',
+            'loan_term.integer' => 'Please choose a loan term from the list.',
             'loan_term.in' => 'Please choose a loan term from the list.',
         ];
     }

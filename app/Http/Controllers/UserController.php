@@ -190,7 +190,10 @@ class UserController extends Controller
     {
         return [
             'first_name.required' => 'First name is required.',
+            'first_name.max' => 'First name must not be more than 255 characters.',
+            'middle_name.max' => 'Middle name must not be more than 255 characters.',
             'last_name.required' => 'Last name is required.',
+            'last_name.max' => 'Last name must not be more than 255 characters.',
             'username.required' => 'Username is required.',
             'username.min' => 'The username must be at least 3 characters.',
             'username.max' => 'The username must not be more than 50 characters.',
@@ -198,6 +201,7 @@ class UserController extends Controller
             'username.unique' => 'That username is already taken.',
             'email.required' => 'Email is required.',
             'email.email' => 'Please enter a valid email address.',
+            'email.max' => 'The email must not be more than 255 characters.',
             'email.unique' => 'That email is already used by another account.',
             'role.required' => 'Please choose a role.',
             'role.in' => 'Please choose a role from the list.',
