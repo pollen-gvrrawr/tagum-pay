@@ -84,17 +84,3 @@ pending → rejected
     composer run dev
     ```
     Then open http://localhost:8000.
-
-> Never commit `.env` or share the database password.
-
-## Running the tests
-
-The tests run on an in-memory SQLite database, so they never touch Supabase.
-
-```sh
-php artisan test --compact
-```
-
-## Project rules
-
-The coding rules for this project are in [AGENTS.md](AGENTS.md). In short, the code follows what was taught in class: inline validation in controllers, `join()` instead of Eloquent relationships, and one seeder per table.
