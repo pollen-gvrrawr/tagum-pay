@@ -1,58 +1,100 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<p align="center"><img src="public/images/logo.png" width="96" alt="TagumPay logo"></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+<h1 align="center">TagumPay</h1>
 
-## About Laravel
+<p align="center">A cooperative loan system for managing members, loan applications, and payments.</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## About
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+TagumPay is a web app for a cooperative. Members apply for loans online, staff review and release them, and every payment is tracked until the loan is fully paid. It was built as a project with Laravel.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Features
 
-## Learning Laravel
+**Members**
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- Apply for a loan and choose the loan type, amount, and term
+- Track their loans, remaining balance, and payment history on their dashboard
+- Pay a loan once its money has been released
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**Employees**
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- Add, edit, and delete members, loans, loan types, and payments
+- Approve or reject loan applications, then mark approved loans as disbursed (money released)
+- Search, filter, and sort every table
 
-## Agentic Development
+**Admins**
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- Everything employees can do
+- Manage user accounts for every role
+- View the activity logs: logins, logouts, and every create, update, and delete
 
-```bash
-composer require laravel/boost --dev
+**Other**
 
-php artisan boost:install
+- Deleted users, members, and loan types are soft deleted, so old loans and logs still show who and what they were
+- Every new loan uses a flat 5% interest rate
+
+## Loan flow
+
+```
+pending → approved → disbursed → paid
+pending → rejected
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+## Built with
 
-## Contributing
+- Laravel 13 (PHP 8.4)
+- Jetstream + Fortify (log in with username or email)
+- Blade, Tailwind CSS, and Alpine.js
+- Supabase Postgres
+- Pest for tests
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Getting started
 
-## Code of Conduct
+1. Clone the repo and install the dependencies:
+    ```sh
+    composer install
+    npm install
+    ```
+2. Get a `.env` file from a teammate (`.env` and `.env.example` are not in git), then generate the app key if it has none:
+    ```sh
+    php artisan key:generate
+    ```
+3. Fill in the database settings in `.env`. Ask a teammate for the Supabase values.
+    ```
+    DB_CONNECTION=pgsql
+    DB_HOST=aws-1-ap-southeast-1.pooler.supabase.com
+    DB_PORT=5432
+    DB_DATABASE=postgres
+    DB_USERNAME=postgres.<project-ref>
+    DB_PASSWORD=<ask a teammate>
+    DB_SSLMODE=require
+    DB_PERSISTENT=true
+    SESSION_DRIVER=file
+    ```
+4. Run the migrations and the seeders, one at a time and in this order:
+    ```sh
+    php artisan migrate
+    php artisan db:seed --class=UserSeeder
+    php artisan db:seed --class=LoanTypeSeeder
+    php artisan db:seed --class=MemberSeeder
+    php artisan db:seed --class=LoanSeeder
+    ```
+5. Start the app:
+    ```sh
+    composer run dev
+    ```
+    Then open http://localhost:8000.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+> Never commit `.env` or share the database password.
 
-## Security Vulnerabilities
+## Running the tests
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The tests run on an in-memory SQLite database, so they never touch Supabase.
 
-## License
+```sh
+php artisan test --compact
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Project rules
+
+The coding rules for this project are in [AGENTS.md](AGENTS.md). In short, the code follows what was taught in class: inline validation in controllers, `join()` instead of Eloquent relationships, and one seeder per table.
