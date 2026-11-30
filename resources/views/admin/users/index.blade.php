@@ -26,13 +26,13 @@
                     </a>
                 </div>
 
-                <form method="GET" action="{{ route($routePrefix.'.index') }}" class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route($routePrefix.'.index') }}" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     {{-- keep the current sort when filtering --}}
                     <input type="hidden" name="sort" value="{{ $sort }}">
                     <input type="hidden" name="direction" value="{{ $direction }}">
 
                     <input name="search" type="search" value="{{ $search }}" placeholder="Search name, username, or email..."
-                           aria-label="Search" class="{{ $inputClasses }} w-72">
+                           aria-label="Search" class="{{ $inputClasses }} col-span-2 w-full sm:w-72">
 
                     <select name="role" class="{{ $inputClasses }}" aria-label="Role">
                         <option value="">All roles</option>
@@ -53,7 +53,7 @@
 
                     @if ($hasFilters)
                         <a href="{{ route($routePrefix.'.index', ['sort' => $sort, 'direction' => $direction]) }}"
-                           class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-center text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                             Clear filters
                         </a>
                     @endif

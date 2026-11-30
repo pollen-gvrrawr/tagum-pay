@@ -9,8 +9,11 @@
             <p class="mt-1 text-sm text-gray-600">You need a member profile before you can apply for a loan. Please ask an employee at the cooperative to set it up for you.</p>
         </div>
     @else
+        @php($oldLoanType = $loanTypes->firstWhere('loan_type_id', old('loan_type_id')))
+
         <form method="POST" action="{{ route('member.loans.store') }}" novalidate
               x-data="{
+                  loanType: @js($oldLoanType ? $oldLoanType->loan_type_name : ''),
                   amount: @js(old('loan_amount', '')),
                   term: @js((int) old('loan_term', 12)),
                   rate: @js((float) $interestRate),
@@ -29,6 +32,7 @@
                     <div>
                         <x-label for="loan_type_id" value="Loan type" required />
                         <select id="loan_type_id" name="loan_type_id" required
+                                x-on:change="loanType = $event.target.selectedOptions[0].text.trim()"
                                 class="mt-1.5 block w-full rounded-lg border-gray-300 bg-white text-gray-900 shadow-sm focus:border-brand-500 focus:ring-brand-500">
                             <option value="" disabled @selected(! old('loan_type_id'))>Choose a loan type</option>
                             @foreach ($loanTypes as $loanType)
@@ -72,31 +76,44 @@
                 </div>
             </section>
 
-            <aside class="h-fit rounded-2xl border border-gray-200 bg-white p-6">
-                <h2 class="text-base font-semibold text-gray-900">Summary</h2>
-                <dl class="mt-4 divide-y divide-gray-100 text-sm">
-                    <div class="flex justify-between gap-4 py-2.5">
-                        <dt class="text-gray-500">Loan amount</dt>
-                        <dd class="font-medium text-gray-900" x-text="peso(parseFloat(amount) || 0)">₱0.00</dd>
+            {{-- loan summary, updates while typing --}}
+            <aside class="relative h-fit overflow-hidden rounded-2xl bg-brand-900 p-6 text-white">
+                <div class="absolute -right-14 -top-14 size-40 rounded-full bg-brand-700/50" aria-hidden="true"></div>
+
+                <div class="relative">
+                    <p class="text-sm font-semibold text-gold-400">Loan Summary</p>
+
+                    <p class="mt-2 text-lg font-bold">{{ $member->first_name }} {{ $member->last_name }}</p>
+                    <p class="text-sm text-brand-200" x-text="loanType || 'Choose a loan type'">{{ $oldLoanType ? $oldLoanType->loan_type_name : 'Choose a loan type' }}</p>
+
+                    <dl class="mt-5 space-y-2 text-sm">
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-brand-200">Loan amount</dt>
+                            <dd class="font-medium" x-text="peso(parseFloat(amount) || 0)">₱0.00</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-brand-200">Interest ({{ number_format($interestRate, 2) }}%)</dt>
+                            <dd class="font-medium text-gold-400" x-text="'+ ' + peso(total - (parseFloat(amount) || 0))">+ ₱0.00</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-brand-200">Monthly payment</dt>
+                            <dd class="font-medium" x-text="peso(monthly)">₱0.00</dd>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <dt class="text-brand-200">Loan term</dt>
+                            <dd class="font-medium"><span x-text="term">12</span> months</dd>
+                        </div>
+                    </dl>
+
+                    <div class="mt-4 border-t border-brand-700 pt-4">
+                        <p class="text-sm text-brand-200">Total to pay</p>
+                        <p class="text-3xl font-bold" x-text="peso(total)">₱0.00</p>
                     </div>
-                    <div class="flex justify-between gap-4 py-2.5">
-                        <dt class="text-gray-500">Interest rate</dt>
-                        <dd class="font-medium text-gray-900">{{ number_format($interestRate, 2) }}%</dd>
-                    </div>
-                    <div class="flex justify-between gap-4 py-2.5">
-                        <dt class="text-gray-500">Loan term</dt>
-                        <dd class="font-medium text-gray-900"><span x-text="term">12</span> months</dd>
-                    </div>
-                    <div class="flex justify-between gap-4 py-2.5">
-                        <dt class="text-gray-500">Total to pay</dt>
-                        <dd class="font-bold text-brand-700" x-text="peso(total)">₱0.00</dd>
-                    </div>
-                    <div class="flex justify-between gap-4 py-2.5">
-                        <dt class="text-gray-500">About per month</dt>
-                        <dd class="font-medium text-gray-900" x-text="peso(monthly)">₱0.00</dd>
-                    </div>
-                </dl>
-                <p class="mt-4 text-xs text-gray-500">The {{ number_format($interestRate, 2) }}% interest is added once to the amount you borrow.</p>
+
+                    <p class="mt-5 rounded-lg bg-brand-800 px-3 py-2 text-sm text-brand-100">
+                        The {{ number_format($interestRate, 2) }}% interest is added once. An employee will review your application before it is approved.
+                    </p>
+                </div>
             </aside>
         </form>
     @endif

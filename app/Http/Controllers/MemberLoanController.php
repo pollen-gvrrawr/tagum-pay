@@ -8,25 +8,70 @@ use App\Models\Log;
 use App\Models\Member;
 use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class MemberLoanController extends Controller
 {
-    // member's loans and payments
-    public function index()
+    // columns the table can be sorted by
+    private const SORTABLE_COLUMNS = [
+        'loan_id' => ['loans.loan_id'],
+        'loan_type' => ['loan_types.loan_type_name'],
+        'loan_amount' => ['loans.loan_amount'],
+        'outstanding_balance' => ['loans.outstanding_balance'],
+        'date_applied' => ['loans.date_applied'],
+        'status' => ['loans.status'],
+    ];
+
+    // member's loans with filters, and their payment history
+    public function index(Request $request)
     {
         $member = Member::where('user_id', Auth::user()->user_id)->first();
+
+        // ignore invalid filter values
+        $loanTypeId = ctype_digit((string) $request->loan_type) ? $request->loan_type : null;
+        $status = in_array($request->status, Loan::STATUSES) ? $request->status : null;
+
+        $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'loan_id';
+        $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'desc';
+
+        // chosen date, today by default
+        $date = today();
+        if ($request->date && strtotime($request->date)) {
+            $date = Carbon::parse($request->date)->startOfDay();
+        }
+
+        // start and end of the chosen period
+        $periodRange = null;
+        if ($request->period == 'week') {
+            $periodRange = [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()->startOfDay()];
+        } elseif ($request->period == 'month') {
+            $periodRange = [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()->startOfDay()];
+        } elseif ($request->period == 'year') {
+            $periodRange = [$date->copy()->startOfYear(), $date->copy()->endOfYear()->startOfDay()];
+        }
+
+        $loanTypes = LoanType::orderBy('loan_type_name')->get();
 
         $loans = null;
         $payments = null;
 
         if ($member) {
-            // separate page numbers for each table
-            $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            $query = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
                 ->select('loans.*', 'loan_types.loan_type_name')
                 ->where('loans.borrower_id', $member->member_id)
-                ->orderBy('loans.loan_id', 'desc')
-                ->paginate(10, ['*'], 'loans_page');
+                ->when($loanTypeId, fn ($query) => $query->where('loans.loan_type_id', $loanTypeId))
+                ->when($status, fn ($query) => $query->where('loans.status', $status))
+                ->when($periodRange, fn ($query) => $query
+                    ->whereDate('loans.date_applied', '>=', $periodRange[0])
+                    ->whereDate('loans.date_applied', '<=', $periodRange[1]));
+
+            foreach (self::SORTABLE_COLUMNS[$sort] as $column) {
+                $query->orderBy($column, $direction);
+            }
+
+            // separate page numbers for each table, and keep filters when changing pages
+            $loans = $query->orderBy('loans.loan_id', $direction)->paginate(10, ['*'], 'loans_page')->withQueryString();
 
             $payments = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
                 ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
@@ -34,10 +79,39 @@ class MemberLoanController extends Controller
                 ->where('loans.borrower_id', $member->member_id)
                 ->orderBy('payments.payment_date', 'desc')
                 ->orderBy('payments.payment_id', 'desc')
-                ->paginate(10, ['*'], 'payments_page');
+                ->paginate(10, ['*'], 'payments_page')
+                ->withQueryString();
         }
 
-        return view('member.loans.index', compact('member', 'loans', 'payments'));
+        return view('member.loans.index', compact('member', 'loans', 'payments', 'loanTypes', 'periodRange', 'sort', 'direction'));
+    }
+
+    // one loan with its status and payment history
+    public function show(Loan $loan)
+    {
+        // members can only see their own loans
+        $member = Member::where('user_id', Auth::user()->user_id)->first();
+
+        if ($member == null || $loan->borrower_id != $member->member_id) {
+            abort(403);
+        }
+
+        // get the loan type name
+        $loan = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('loans.*', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->first();
+
+        $payments = Payment::where('loan_id', $loan->loan_id)
+            ->orderBy('payment_date', 'desc')
+            ->orderBy('payment_id', 'desc')
+            ->get();
+
+        $total = Loan::totalPayable((float) $loan->loan_amount, (float) $loan->interest_rate);
+        $totalPaid = $payments->sum('payment_amount');
+        $paidPercent = $total > 0 ? round($totalPaid / $total * 100) : 0;
+
+        return view('member.loans.show', compact('member', 'loan', 'payments', 'total', 'totalPaid', 'paidPercent'));
     }
 
     // loan application form
@@ -152,11 +226,11 @@ class MemberLoanController extends Controller
         ]);
 
         if ($status == 'paid') {
-            return redirect()->route('member.loans.index')
+            return redirect()->route('member.loans.show', $loan->loan_id)
                 ->with('status', "Loan #{$loan->loan_id} is now fully paid. Thank you!");
         }
 
-        return redirect()->route('member.loans.index')
+        return redirect()->route('member.loans.show', $loan->loan_id)
             ->with('status', 'Your payment of ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id} was recorded.");
     }
 }

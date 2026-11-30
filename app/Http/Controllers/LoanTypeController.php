@@ -65,7 +65,12 @@ class LoanTypeController extends Controller
         $inputs = $request->validate([
             'loan_type_name' => ['required', 'string', 'max:255', 'unique:loan_types,loan_type_name'],
             'description' => ['nullable', 'string', 'max:1000'],
-        ], $this->messages());
+        ], [
+            'loan_type_name.required' => 'Please enter the loan type name.',
+            'loan_type_name.max' => 'The loan type name must not be more than 255 characters.',
+            'loan_type_name.unique' => 'There is already a loan type with this name.',
+            'description.max' => 'The description must not be more than 1000 characters.',
+        ]);
 
         $loanType = LoanType::create($inputs);
 
@@ -93,7 +98,12 @@ class LoanTypeController extends Controller
             // name must be unique
             'loan_type_name' => ['required', 'string', 'max:255', 'unique:loan_types,loan_type_name,'.$loanType->loan_type_id.',loan_type_id'],
             'description' => ['nullable', 'string', 'max:1000'],
-        ], $this->messages());
+        ], [
+            'loan_type_name.required' => 'Please enter the loan type name.',
+            'loan_type_name.max' => 'The loan type name must not be more than 255 characters.',
+            'loan_type_name.unique' => 'There is already a loan type with this name.',
+            'description.max' => 'The description must not be more than 1000 characters.',
+        ]);
 
         $loanType->update($inputs);
 
@@ -120,16 +130,5 @@ class LoanTypeController extends Controller
 
         return redirect()->route(Auth::user()->role.'.loan-types.index')
             ->with('status', "{$loanType->loan_type_name} was deleted.");
-    }
-
-    // custom error messages
-    private function messages()
-    {
-        return [
-            'loan_type_name.required' => 'Please enter the loan type name.',
-            'loan_type_name.max' => 'The loan type name must not be more than 255 characters.',
-            'loan_type_name.unique' => 'There is already a loan type with this name.',
-            'description.max' => 'The description must not be more than 1000 characters.',
-        ];
     }
 }

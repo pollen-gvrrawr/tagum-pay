@@ -15,19 +15,23 @@
             </div>
 
             <div>
-                <form method="GET" action="{{ route('admin.logs.index') }}" class="flex flex-wrap items-center gap-2">
+                <form method="GET" action="{{ route('admin.logs.index') }}" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
                     {{-- keep the current sort when filtering --}}
                     <input type="hidden" name="sort" value="{{ $sort }}">
                     <input type="hidden" name="direction" value="{{ $direction }}">
 
                     <input name="search" type="search" value="{{ $search }}" placeholder="Search action, name, or username..."
-                           aria-label="Search" class="{{ $inputClasses }} w-72">
+                           aria-label="Search" class="{{ $inputClasses }} col-span-2 w-full sm:w-72">
 
-                    <label for="from" class="ms-1 text-sm text-gray-500">From</label>
-                    <input id="from" name="from" type="date" value="{{ $from }}" class="{{ $inputClasses }}">
+                    <div class="col-span-2 flex items-center gap-2">
+                        <label for="from" class="w-10 text-sm text-gray-500 sm:ms-1 sm:w-auto">From</label>
+                        <input id="from" name="from" type="date" value="{{ $from }}" class="{{ $inputClasses }} flex-1 sm:flex-none">
+                    </div>
 
-                    <label for="to" class="text-sm text-gray-500">to</label>
-                    <input id="to" name="to" type="date" value="{{ $to }}" class="{{ $inputClasses }}">
+                    <div class="col-span-2 flex items-center gap-2">
+                        <label for="to" class="w-10 text-sm text-gray-500 sm:w-auto">to</label>
+                        <input id="to" name="to" type="date" value="{{ $to }}" class="{{ $inputClasses }} flex-1 sm:flex-none">
+                    </div>
 
                     <button type="submit" class="rounded-lg bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         Filter
@@ -35,7 +39,7 @@
 
                     @if ($hasFilters)
                         <a href="{{ route('admin.logs.index', ['sort' => $sort, 'direction' => $direction]) }}"
-                           class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-center text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                             Clear filters
                         </a>
                     @endif

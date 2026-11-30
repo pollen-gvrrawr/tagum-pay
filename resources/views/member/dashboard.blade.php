@@ -71,29 +71,29 @@
                                 $paidPercent = $total > 0 ? round(($total - $loan->outstanding_balance) / $total * 100) : 0;
                             @endphp
                             <div class="px-6 py-4">
-                                <div class="flex flex-wrap items-start justify-between gap-3">
-                                    <div>
+                                <div class="flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
                                         <p class="font-semibold text-gray-900">{{ $loan->loan_type_name }}</p>
                                         <p class="text-xs text-gray-500">Loan #{{ $loan->loan_id }} · ₱{{ number_format($loan->loan_amount, 2) }} for {{ $loan->loan_term }} months</p>
                                     </div>
-                                    <div class="text-right">
+                                    <div class="shrink-0 text-right">
                                         <p class="text-xs text-gray-500">Balance</p>
                                         <p class="font-bold text-gray-900">₱{{ number_format($loan->outstanding_balance, 2) }}</p>
                                     </div>
                                 </div>
 
                                 <div class="mt-3">
-                                    <div class="flex justify-between text-xs text-gray-500">
+                                    <div class="flex flex-wrap justify-between gap-x-3 text-xs text-gray-500">
                                         <span>{{ $paidPercent }}% paid off</span>
                                         <span>Total to pay: ₱{{ number_format($total, 2) }}</span>
                                     </div>
                                     <div class="mt-1.5 h-2.5 overflow-hidden rounded-full bg-gray-100">
-                                        <div class="h-full rounded-full bg-brand-600" style="width: {{ $paidPercent }}%"></div>
+                                        <div class="h-full rounded-full bg-brand-600" x-data x-bind:style="'width: {{ min($paidPercent, 100) }}%'"></div>
                                     </div>
                                 </div>
 
                                 @if ($loan->canReceivePayment())
-                                    <a href="{{ route('member.loans.index') }}"
+                                    <a href="{{ route('member.loans.show', $loan->loan_id) }}"
                                        class="mt-3 inline-block rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                                         Pay
                                     </a>
