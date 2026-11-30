@@ -56,6 +56,7 @@ Route::middleware([
         Route::get('/loans', [MemberLoanController::class, 'index'])->name('loans.index');
         Route::get('/loans/apply', [MemberLoanController::class, 'create'])->name('loans.create');
         Route::post('/loans', [MemberLoanController::class, 'store'])->name('loans.store');
+        Route::get('/loans/{loan}', [MemberLoanController::class, 'show'])->name('loans.show');
         Route::post('/loans/{loan}/payments', [MemberLoanController::class, 'pay'])->name('loans.payments.store');
     });
 });

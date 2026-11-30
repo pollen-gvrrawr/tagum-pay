@@ -8,7 +8,7 @@
 @endphp
 
 <div>
-    <form method="GET" action="{{ request()->url() }}" x-data="{ period: @js(request('period', '')) }" class="flex flex-wrap items-center gap-2">
+    <form method="GET" action="{{ request()->url() }}" x-data="{ period: @js(request('period', '')) }" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {{-- keep the current sort when filtering --}}
         @foreach (['sort', 'direction'] as $keep)
             @if (request()->filled($keep))
@@ -18,10 +18,10 @@
 
         @if ($search)
             <input name="search" type="search" value="{{ request('search') }}" placeholder="Search borrower..."
-                   aria-label="Search borrower" class="{{ $selectClasses }} w-48">
+                   aria-label="Search borrower" class="{{ $selectClasses }} col-span-2 sm:w-48">
         @endif
 
-        <select name="loan_type" class="{{ $selectClasses }} max-w-[13rem]" aria-label="Loan type">
+        <select name="loan_type" class="{{ $selectClasses }} sm:max-w-[13rem]" aria-label="Loan type">
             <option value="">All loan types</option>
             @foreach ($loanTypes as $loanType)
                 <option value="{{ $loanType->loan_type_id }}" @selected(request('loan_type') == $loanType->loan_type_id)>{{ $loanType->loan_type_name }}</option>
@@ -52,7 +52,7 @@
 
         @if ($hasFilters)
             <a href="{{ request()->fullUrlWithoutQuery(['search', 'loan_type', 'status', 'period', 'date', 'page']) }}"
-               class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+               class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-center text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                 Clear filters
             </a>
         @endif

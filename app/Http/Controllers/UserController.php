@@ -76,7 +76,29 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,employee,member'],
             'acc_status' => ['required', 'in:active,inactive'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ], $this->messages());
+        ], [
+            'first_name.required' => 'First name is required.',
+            'first_name.max' => 'First name must not be more than 255 characters.',
+            'middle_name.max' => 'Middle name must not be more than 255 characters.',
+            'last_name.required' => 'Last name is required.',
+            'last_name.max' => 'Last name must not be more than 255 characters.',
+            'username.required' => 'Username is required.',
+            'username.min' => 'The username must be at least 3 characters.',
+            'username.max' => 'The username must not be more than 50 characters.',
+            'username.regex' => 'The username can only have letters, numbers, dots, dashes, and underscores.',
+            'username.unique' => 'That username is already taken.',
+            'email.required' => 'Email is required.',
+            'email.email' => 'Please enter a valid email address.',
+            'email.max' => 'The email must not be more than 255 characters.',
+            'email.unique' => 'That email is already used by another account.',
+            'role.required' => 'Please choose a role.',
+            'role.in' => 'Please choose a role from the list.',
+            'acc_status.required' => 'Please choose an account status.',
+            'acc_status.in' => 'Please choose an account status from the list.',
+            'password.required' => 'Password is required.',
+            'password.min' => 'The password must be at least 8 characters.',
+            'password.confirmed' => 'The passwords do not match.',
+        ]);
 
         $inputs['password'] = Hash::make($inputs['password']);
         // no email verification needed
@@ -115,7 +137,29 @@ class UserController extends Controller
             'acc_status' => ['required', 'in:active,inactive'],
             // blank keeps the old password
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
-        ], $this->messages());
+        ], [
+            'first_name.required' => 'First name is required.',
+            'first_name.max' => 'First name must not be more than 255 characters.',
+            'middle_name.max' => 'Middle name must not be more than 255 characters.',
+            'last_name.required' => 'Last name is required.',
+            'last_name.max' => 'Last name must not be more than 255 characters.',
+            'username.required' => 'Username is required.',
+            'username.min' => 'The username must be at least 3 characters.',
+            'username.max' => 'The username must not be more than 50 characters.',
+            'username.regex' => 'The username can only have letters, numbers, dots, dashes, and underscores.',
+            'username.unique' => 'That username is already taken.',
+            'email.required' => 'Email is required.',
+            'email.email' => 'Please enter a valid email address.',
+            'email.max' => 'The email must not be more than 255 characters.',
+            'email.unique' => 'That email is already used by another account.',
+            'role.required' => 'Please choose a role.',
+            'role.in' => 'Please choose a role from the list.',
+            'acc_status.required' => 'Please choose an account status.',
+            'acc_status.in' => 'Please choose an account status from the list.',
+            'password.required' => 'Password is required.',
+            'password.min' => 'The password must be at least 8 characters.',
+            'password.confirmed' => 'The passwords do not match.',
+        ]);
 
         // admins cannot lock themselves out
         if ($user->user_id == Auth::user()->user_id && $inputs['role'] != 'admin') {
@@ -183,33 +227,5 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('status', "{$username} was deleted.");
-    }
-
-    // custom error messages
-    private function messages()
-    {
-        return [
-            'first_name.required' => 'First name is required.',
-            'first_name.max' => 'First name must not be more than 255 characters.',
-            'middle_name.max' => 'Middle name must not be more than 255 characters.',
-            'last_name.required' => 'Last name is required.',
-            'last_name.max' => 'Last name must not be more than 255 characters.',
-            'username.required' => 'Username is required.',
-            'username.min' => 'The username must be at least 3 characters.',
-            'username.max' => 'The username must not be more than 50 characters.',
-            'username.regex' => 'The username can only have letters, numbers, dots, dashes, and underscores.',
-            'username.unique' => 'That username is already taken.',
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please enter a valid email address.',
-            'email.max' => 'The email must not be more than 255 characters.',
-            'email.unique' => 'That email is already used by another account.',
-            'role.required' => 'Please choose a role.',
-            'role.in' => 'Please choose a role from the list.',
-            'acc_status.required' => 'Please choose an account status.',
-            'acc_status.in' => 'Please choose an account status from the list.',
-            'password.required' => 'Password is required.',
-            'password.min' => 'The password must be at least 8 characters.',
-            'password.confirmed' => 'The passwords do not match.',
-        ];
     }
 }

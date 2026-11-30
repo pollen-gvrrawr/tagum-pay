@@ -85,7 +85,7 @@ test('a partial payment lowers the balance and keeps the loan approved', functio
 
     $this->actingAs(User::find($member->user_id))
         ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '4000'])
-        ->assertRedirect(route('member.loans.index'));
+        ->assertRedirect(route('member.loans.show', $loan->loan_id));
 
     $loan->refresh();
     $payment = Payment::sole();
@@ -144,4 +144,37 @@ test('a member cannot pay someone else\'s loan', function () {
         ->assertForbidden();
 
     expect(Payment::count())->toBe(0);
+});
+
+test('my loans can be filtered by status and loan type', function () {
+    $member = Member::factory()->create();
+    $tuition = LoanType::factory()->create();
+    $pending = Loan::factory()->state(['borrower_id' => $member->member_id, 'loan_type_id' => $tuition->loan_type_id])->create();
+    Loan::factory()->paid()->state(['borrower_id' => $member->member_id, 'loan_type_id' => $tuition->loan_type_id])->create();
+    Loan::factory()->state(['borrower_id' => $member->member_id])->create();
+
+    $loans = $this->actingAs(User::find($member->user_id))
+        ->get("/member/loans?status=pending&loan_type={$tuition->loan_type_id}")
+        ->assertOk()
+        ->viewData('loans');
+
+    expect($loans->pluck('loan_id')->all())->toBe([$pending->loan_id]);
+});
+
+test('a member can open their loan and see its payment history', function () {
+    $member = Member::factory()->create();
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create(['loan_amount' => 10000, 'outstanding_balance' => 6500]);
+    Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 4000, 'payment_date' => '2026-11-20']);
+
+    $this->actingAs(User::find($member->user_id))
+        ->get("/member/loans/{$loan->loan_id}")
+        ->assertOk()
+        ->assertSee(['Loan #'.$loan->loan_id, '₱6,500.00', '₱4,000.00', 'Nov 20, 2026', 'Make a payment']);
+});
+
+test('a member cannot open someone else\'s loan', function () {
+    $member = Member::factory()->create();
+    $otherLoan = Loan::factory()->create();
+
+    $this->actingAs(User::find($member->user_id))->get("/member/loans/{$otherLoan->loan_id}")->assertForbidden();
 });

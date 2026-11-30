@@ -146,7 +146,18 @@ class PaymentController extends Controller
             'loan_id' => ['required', 'integer', 'exists:loans,loan_id'],
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],
-        ], $this->messages());
+        ], [
+            'loan_id.required' => 'Please choose a loan.',
+            'loan_id.integer' => 'Please choose a loan from the list.',
+            'loan_id.exists' => 'Please choose a loan from the list.',
+            'payment_amount.required' => 'Please enter the payment amount.',
+            'payment_amount.numeric' => 'The payment amount must be a number.',
+            'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
+            'payment_amount.min' => 'The payment must be more than ₱0.',
+            'payment_date.required' => 'Please enter the payment date.',
+            'payment_date.date' => 'Please enter a valid payment date.',
+            'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
+        ]);
 
         $loan = Loan::find($inputs['loan_id']);
 
@@ -221,7 +232,15 @@ class PaymentController extends Controller
         $inputs = $request->validate([
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],
-        ], $this->messages());
+        ], [
+            'payment_amount.required' => 'Please enter the payment amount.',
+            'payment_amount.numeric' => 'The payment amount must be a number.',
+            'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
+            'payment_amount.min' => 'The payment must be more than ₱0.',
+            'payment_date.required' => 'Please enter the payment date.',
+            'payment_date.date' => 'Please enter a valid payment date.',
+            'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
+        ]);
 
         $loan = Loan::find($payment->loan_id);
 
@@ -284,22 +303,5 @@ class PaymentController extends Controller
 
         return redirect()->route(Auth::user()->role.'.payments.index')
             ->with('status', "Payment #{$payment->payment_id} was deleted. ₱".number_format($payment->payment_amount, 2)." was added back to loan #{$loan->loan_id}.");
-    }
-
-    // custom error messages
-    private function messages()
-    {
-        return [
-            'loan_id.required' => 'Please choose a loan.',
-            'loan_id.integer' => 'Please choose a loan from the list.',
-            'loan_id.exists' => 'Please choose a loan from the list.',
-            'payment_amount.required' => 'Please enter the payment amount.',
-            'payment_amount.numeric' => 'The payment amount must be a number.',
-            'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
-            'payment_amount.min' => 'The payment must be more than ₱0.',
-            'payment_date.required' => 'Please enter the payment date.',
-            'payment_date.date' => 'Please enter a valid payment date.',
-            'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
-        ];
     }
 }
