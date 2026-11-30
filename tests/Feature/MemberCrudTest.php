@@ -87,6 +87,14 @@ test('the member form is validated', function (array $input, string $field) {
     'unknown account' => [['user_id' => 9999], 'user_id'],
 ]);
 
+test('the member form shows a friendly message when a name is too long', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->post('/admin/members', memberFormInput(['first_name' => str_repeat('a', 256)]))
+        ->assertSessionHasErrors(['first_name' => 'First name must not be more than 255 characters.']);
+});
+
 test('a member cannot be linked to a staff account or one that is already taken', function (string $accountKind) {
     $admin = User::factory()->create(['role' => 'admin']);
     $account = $accountKind === 'employee'

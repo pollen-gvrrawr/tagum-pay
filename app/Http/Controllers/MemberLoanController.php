@@ -67,12 +67,15 @@ class MemberLoanController extends Controller
             'loan_term' => ['required', 'integer', 'in:'.implode(',', Loan::TERM_OPTIONS)],
         ], [
             'loan_type_id.required' => 'Please choose a loan type.',
+            'loan_type_id.integer' => 'Please choose a loan type from the list.',
             'loan_type_id.exists' => 'Please choose a loan type from the list.',
             'loan_amount.required' => 'Please enter how much you want to borrow.',
+            'loan_amount.numeric' => 'The loan amount must be a number.',
             'loan_amount.decimal' => 'The loan amount can have at most 2 decimal places.',
             'loan_amount.min' => 'The smallest loan you can apply for is ₱'.number_format(Loan::MIN_AMOUNT).'.',
             'loan_amount.max' => 'The largest loan you can apply for is ₱'.number_format(Loan::MAX_AMOUNT).'.',
             'loan_term.required' => 'Please choose how many months you need to pay.',
+            'loan_term.integer' => 'Please choose a loan term from the list.',
             'loan_term.in' => 'Please choose a loan term from the list.',
         ]);
 
@@ -111,6 +114,7 @@ class MemberLoanController extends Controller
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:'.$loan->outstanding_balance],
         ], [
             'payment_amount.required' => 'Please enter how much you want to pay.',
+            'payment_amount.numeric' => 'The payment amount must be a number.',
             'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
             'payment_amount.min' => 'The payment must be more than ₱0.',
             'payment_amount.max' => 'You cannot pay more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.',

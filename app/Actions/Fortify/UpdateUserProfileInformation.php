@@ -36,6 +36,12 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 Rule::unique('users', 'email')->ignore($user->user_id, 'user_id')],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png', 'max:1024'],
         ], [
+            'first_name.regex' => 'First name can only have letters, spaces, dots, apostrophes, and dashes.',
+            'middle_name.regex' => 'Middle name can only have letters, spaces, dots, apostrophes, and dashes.',
+            'last_name.regex' => 'Last name can only have letters, spaces, dots, apostrophes, and dashes.',
+            'username.alpha_dash' => 'The username can only have letters, numbers, dashes, and underscores.',
+            'photo.mimes' => 'The photo must be a JPG or PNG image.',
+            'photo.max' => 'The photo must not be bigger than 1 MB.',
             'username.unique' => 'That username is already taken.',
             'email.unique' => 'An account with this email already exists.',
         ])->validateWithBag('updateProfileInformation');

@@ -38,6 +38,8 @@ class CreateNewUser implements CreatesNewUsers
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ], [
             'contact_no.regex' => __('The contact number must be a valid PH mobile number, e.g. 09171234567 or +639171234567.'),
+            'username.alpha_dash' => __('The username can only have letters, numbers, dashes, and underscores.'),
+            'zip_code.digits' => __('ZIP code must be 4 digits.'),
         ], [
             'contact_no' => __('contact number'),
             'house_no' => __('house number'),

@@ -291,6 +291,7 @@ class PaymentController extends Controller
     {
         return [
             'loan_id.required' => 'Please choose a loan.',
+            'loan_id.integer' => 'Please choose a loan from the list.',
             'loan_id.exists' => 'Please choose a loan from the list.',
             'payment_amount.required' => 'Please enter the payment amount.',
             'payment_amount.numeric' => 'The payment amount must be a number.',
