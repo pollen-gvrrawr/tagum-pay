@@ -44,15 +44,20 @@
      }">
 
     {{-- show error messages --}}
-    <form method="POST" action="{{ $action }}" class="h-fit overflow-hidden rounded-2xl border border-gray-200 bg-white lg:col-span-2" novalidate>
+    <form method="POST" action="{{ $action }}" class="h-fit overflow-hidden rounded-2xl border border-brand-100 bg-white lg:col-span-2" novalidate>
         @csrf
         @if ($method !== 'POST')
             @method($method)
         @endif
 
-        <div class="border-b border-brand-100 bg-brand-50 px-6 py-4">
-            <h2 class="text-base font-semibold text-brand-900">Loan Information</h2>
-            <p class="text-sm text-brand-700">Choose the member, then enter the loan details.</p>
+        <div class="flex items-center gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>
+            </span>
+            <div>
+                <h2 class="text-base font-semibold text-brand-900">Loan Information</h2>
+                <p class="text-sm text-brand-700">Choose the member, then enter the loan details.</p>
+            </div>
         </div>
 
         @if ($locked)
@@ -68,7 +73,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">1</span>
-                    <h3 class="font-semibold text-gray-900">Borrower</h3>
+                    <h3 class="font-semibold text-brand-900">Borrower</h3>
                 </div>
 
                 <div class="mt-4">
@@ -92,7 +97,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">2</span>
-                    <h3 class="font-semibold text-gray-900">Loan Details</h3>
+                    <h3 class="font-semibold text-brand-900">Loan Details</h3>
                 </div>
 
                 <div class="mt-4">
@@ -105,7 +110,7 @@
                                  required placeholder="0.00"
                                  aria-invalid="{{ $errors->has('loan_amount') ? 'true' : 'false' }}" aria-describedby="loan_amount-hint" />
                     </div>
-                    <p id="loan_amount-hint" class="mt-1 text-xs text-gray-500">
+                    <p id="loan_amount-hint" class="mt-1 text-xs text-brand-600">
                         ₱{{ number_format(App\Models\Loan::MIN_AMOUNT) }} to ₱{{ number_format(App\Models\Loan::MAX_AMOUNT) }}
                     </p>
                     <x-input-error for="loan_amount" class="mt-1.5" />
@@ -144,7 +149,7 @@
                     </div>
                 </div>
 
-                <p class="mt-4 text-sm text-gray-500">
+                <p class="mt-4 text-sm text-brand-700">
                     Interest is a flat {{ number_format($interestRate, 2) }}%. The total to pay is the loan amount plus interest.
                     @if ($isNew)
                         The loan is saved as <span class="font-semibold">pending</span> until it is approved.
@@ -153,7 +158,7 @@
             </section>
         </fieldset>
 
-        <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end">
+        <div class="flex flex-col-reverse gap-3 border-t border-brand-100 bg-brand-50/50 px-6 py-4 sm:flex-row sm:justify-end">
             <a href="{{ $cancelUrl }}"
                class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                 {{ $locked ? 'Back to loans' : 'Cancel' }}

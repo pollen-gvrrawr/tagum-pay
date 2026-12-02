@@ -1,12 +1,11 @@
-<div {{ $attributes->merge(['class' => 'md:grid md:grid-cols-3 md:gap-6']) }}>
-    <x-section-title>
-        <x-slot name="title">{{ $title }}</x-slot>
-        <x-slot name="description">{{ $description }}</x-slot>
-    </x-section-title>
-
-    <div class="mt-5 md:mt-0 md:col-span-2">
-        <div class="px-4 py-5 sm:p-6 bg-white shadow sm:rounded-lg">
-            {{ $content }}
-        </div>
+{{-- profile card without a form: title on top, then content --}}
+<section {{ $attributes->merge(['class' => 'overflow-hidden rounded-2xl border border-gray-200 bg-white']) }}>
+    <div class="border-b border-gray-200 px-6 py-4">
+        <h2 class="text-base font-semibold text-gray-900">{{ $title }}</h2>
+        <p class="mt-0.5 text-sm text-gray-500">{{ $description }}</p>
     </div>
-</div>
+
+    <div class="p-6">
+        {{ $content }}
+    </div>
+</section>

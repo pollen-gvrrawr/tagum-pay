@@ -22,10 +22,15 @@
         @method($method)
     @endif
 
-    <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white lg:col-span-2">
-        <div class="border-b border-brand-100 bg-brand-50 px-6 py-4">
-            <h2 class="text-base font-semibold text-brand-900">Account Information</h2>
-            <p class="text-sm text-brand-700">Enter the person's name, how they log in, and what they can do.</p>
+    <div class="overflow-hidden rounded-2xl border border-brand-100 bg-white lg:col-span-2">
+        <div class="flex items-center gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z" /></svg>
+            </span>
+            <div>
+                <h2 class="text-base font-semibold text-brand-900">Account Information</h2>
+                <p class="text-sm text-brand-700">Enter the person's name, how they log in, and what they can do.</p>
+            </div>
         </div>
 
         <div class="divide-y divide-gray-100">
@@ -33,7 +38,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">1</span>
-                    <h3 class="font-semibold text-gray-900">Name</h3>
+                    <h3 class="font-semibold text-brand-900">Name</h3>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -65,7 +70,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">2</span>
-                    <h3 class="font-semibold text-gray-900">Login</h3>
+                    <h3 class="font-semibold text-brand-900">Login</h3>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -74,7 +79,7 @@
                         <x-input id="username" name="username" type="text" x-model="username"
                                  class="mt-1.5 block w-full {{ $errors->has('username') ? $errorClasses : '' }}" required minlength="3" maxlength="50" autocomplete="off"
                                  aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}" aria-describedby="username-hint" />
-                        <p id="username-hint" class="mt-1 text-xs text-gray-500">Letters, numbers, dots, dashes, and underscores only.</p>
+                        <p id="username-hint" class="mt-1 text-xs text-brand-600">Letters, numbers, dots, dashes, and underscores only.</p>
                         <x-input-error for="username" class="mt-1.5" />
                     </div>
                     <div>
@@ -91,7 +96,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">3</span>
-                    <h3 class="font-semibold text-gray-900">Role and Status</h3>
+                    <h3 class="font-semibold text-brand-900">Role and Status</h3>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -104,9 +109,9 @@
                             <option value="member">Member</option>
                         </select>
                         @if ($isSelf)
-                            <p class="mt-1 text-xs text-gray-500">You cannot change your own role.</p>
+                            <p class="mt-1 text-xs text-brand-600">You cannot change your own role.</p>
                         @elseif ($member)
-                            <p class="mt-1 text-xs text-gray-500">Linked to member {{ $member->first_name }} {{ $member->last_name }}, so the role must stay member.</p>
+                            <p class="mt-1 text-xs text-brand-600">Linked to member {{ $member->first_name }} {{ $member->last_name }}, so the role must stay member.</p>
                         @endif
                         <x-input-error for="role" class="mt-1.5" />
                     </div>
@@ -117,7 +122,7 @@
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Inactive accounts cannot log in.</p>
+                        <p class="mt-1 text-xs text-brand-600">Inactive accounts cannot log in.</p>
                         <x-input-error for="acc_status" class="mt-1.5" />
                     </div>
                 </div>
@@ -127,10 +132,10 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">4</span>
-                    <h3 class="font-semibold text-gray-900">Password</h3>
+                    <h3 class="font-semibold text-brand-900">Password</h3>
                 </div>
                 @if ($editing)
-                    <p class="mt-2 text-sm text-gray-500">Leave both fields blank to keep the current password.</p>
+                    <p class="mt-2 text-sm text-brand-700">Leave both fields blank to keep the current password.</p>
                 @endif
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -139,7 +144,7 @@
                         <x-input id="password" name="password" type="password"
                                  class="mt-1.5 block w-full {{ $errors->has('password') ? $errorClasses : '' }}" :required="! $editing" minlength="8" autocomplete="new-password"
                                  aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" aria-describedby="password-hint" />
-                        <p id="password-hint" class="mt-1 text-xs text-gray-500">At least 8 characters.</p>
+                        <p id="password-hint" class="mt-1 text-xs text-brand-600">At least 8 characters.</p>
                         <x-input-error for="password" class="mt-1.5" />
                     </div>
                     <div>
@@ -151,7 +156,7 @@
             </section>
         </div>
 
-        <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end">
+        <div class="flex flex-col-reverse gap-3 border-t border-brand-100 bg-brand-50/50 px-6 py-4 sm:flex-row sm:justify-end">
             <a href="{{ $cancelUrl }}"
                class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                 Cancel

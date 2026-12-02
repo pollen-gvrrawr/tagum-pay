@@ -14,15 +14,20 @@
      }">
 
     {{-- show our own error messages --}}
-    <form method="POST" action="{{ $action }}" class="h-fit overflow-hidden rounded-2xl border border-gray-200 bg-white lg:col-span-2" novalidate>
+    <form method="POST" action="{{ $action }}" class="h-fit overflow-hidden rounded-2xl border border-brand-100 bg-white lg:col-span-2" novalidate>
         @csrf
         @if ($method !== 'POST')
             @method($method)
         @endif
 
-        <div class="border-b border-brand-100 bg-brand-50 px-6 py-4">
-            <h2 class="text-base font-semibold text-brand-900">Member Information</h2>
-            <p class="text-sm text-brand-700">Enter the member's personal details and address, then link a login account if they have one.</p>
+        <div class="flex items-center gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+            </span>
+            <div>
+                <h2 class="text-base font-semibold text-brand-900">Member Information</h2>
+                <p class="text-sm text-brand-700">Enter the member's personal details and address, then link a login account if they have one.</p>
+            </div>
         </div>
 
         <div class="divide-y divide-gray-100">
@@ -30,7 +35,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">1</span>
-                    <h3 class="font-semibold text-gray-900">Personal Information</h3>
+                    <h3 class="font-semibold text-brand-900">Personal Information</h3>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -63,7 +68,7 @@
                              class="mt-1.5 block w-full" required inputmode="tel" placeholder="09171234567"
                              pattern="(09|\+639)[0-9]{9}" title="PH mobile number, e.g. 09171234567 or +639171234567"
                              aria-invalid="{{ $errors->has('contact_no') ? 'true' : 'false' }}" aria-describedby="contact_no-hint" />
-                    <p id="contact_no-hint" class="mt-1 text-xs text-gray-500">PH mobile number starting with 09 or +639.</p>
+                    <p id="contact_no-hint" class="mt-1 text-xs text-brand-600">PH mobile number starting with 09 or +639.</p>
                     <x-input-error for="contact_no" class="mt-1.5" />
                 </div>
             </section>
@@ -72,7 +77,7 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">2</span>
-                    <h3 class="font-semibold text-gray-900">Address</h3>
+                    <h3 class="font-semibold text-brand-900">Address</h3>
                 </div>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-6">
@@ -125,9 +130,9 @@
             <section class="p-6">
                 <div class="flex items-center gap-3">
                     <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">3</span>
-                    <h3 class="font-semibold text-gray-900">Login Account</h3>
+                    <h3 class="font-semibold text-brand-900">Login Account</h3>
                 </div>
-                <p class="mt-2 text-sm text-gray-500">Optional. Link a member account so this person can log in, apply for loans, and see their loans.</p>
+                <p class="mt-2 text-sm text-brand-700">Optional. Link a member account so this person can log in, apply for loans, and see their loans.</p>
 
                 <div class="mt-4 sm:w-1/2">
                     <x-label for="user_id" value="Account" />
@@ -141,14 +146,14 @@
                         @endforeach
                     </select>
                     @if ($accounts->isEmpty())
-                        <p class="mt-1 text-xs text-gray-500">Every member account is already linked to a member.</p>
+                        <p class="mt-1 text-xs text-brand-600">Every member account is already linked to a member.</p>
                     @endif
                     <x-input-error for="user_id" class="mt-1.5" />
                 </div>
             </section>
         </div>
 
-        <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end">
+        <div class="flex flex-col-reverse gap-3 border-t border-brand-100 bg-brand-50/50 px-6 py-4 sm:flex-row sm:justify-end">
             <a href="{{ $cancelUrl }}"
                class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                 Cancel
