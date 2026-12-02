@@ -1,76 +1,75 @@
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
+{{-- use the same layout as the rest of the user's pages --}}
+@extends('layouts.'.Auth::user()->role)
 
-        <title>TagumPay</title>
+@section('title', 'Profile')
 
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700&display=swap" rel="stylesheet" />
+@section('content')
+    @php($user = Auth::user())
 
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {{-- account summary --}}
+        <aside class="relative h-fit overflow-hidden rounded-2xl bg-brand-900 p-6 text-white lg:sticky lg:top-24">
+            <div class="absolute -right-14 -top-14 size-40 rounded-full bg-brand-700/50" aria-hidden="true"></div>
 
-        @livewireStyles
-    </head>
-    <body class="font-sans antialiased">
-        <x-banner />
+            <div class="relative">
+                <p class="text-sm font-semibold text-gold-400">My Account</p>
 
-        <div class="min-h-screen bg-gray-50">
-            @livewire('navigation-menu')
-
-            <header class="bg-white border-b border-gray-200">
-                <div class="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8">
-                    <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                        {{ __('Profile') }}
-                    </h2>
-                </div>
-            </header>
-
-            <main>
-                <div>
-                    <div class="max-w-7xl mx-auto py-10 sm:px-6 lg:px-8">
-                        @if (Laravel\Fortify\Features::canUpdateProfileInformation())
-                            @livewire('profile.update-profile-information-form')
-
-                            <x-section-border />
-                        @endif
-
-                        @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
-                            <div class="mt-10 sm:mt-0">
-                                @livewire('profile.update-password-form')
-                            </div>
-
-                            <x-section-border />
-                        @endif
-
-                        @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
-                            <div class="mt-10 sm:mt-0">
-                                @livewire('profile.two-factor-authentication-form')
-                            </div>
-
-                            <x-section-border />
-                        @endif
-
-                        <div class="mt-10 sm:mt-0">
-                            @livewire('profile.logout-other-browser-sessions-form')
-                        </div>
-
-                        @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
-                            <x-section-border />
-
-                            <div class="mt-10 sm:mt-0">
-                                @livewire('profile.delete-user-form')
-                            </div>
-                        @endif
+                <div class="mt-4 flex items-center gap-4">
+                    <div class="flex size-14 shrink-0 items-center justify-center rounded-full bg-gold-400 text-lg font-bold text-brand-900">
+                        {{ mb_strtoupper(mb_substr($user->first_name, 0, 1).mb_substr($user->last_name, 0, 1)) }}
+                    </div>
+                    <div class="min-w-0">
+                        <p class="truncate text-lg font-bold">{{ $user->name }}</p>
+                        <span class="mt-1 inline-block rounded-full bg-brand-700 px-2.5 py-0.5 text-xs font-semibold capitalize text-brand-100">{{ $user->role }}</span>
                     </div>
                 </div>
-            </main>
+
+                <dl class="mt-6 space-y-3 border-t border-brand-700 pt-4 text-sm">
+                    <div>
+                        <dt class="text-xs text-brand-200">Username</dt>
+                        <dd class="mt-0.5 truncate font-medium">{{ $user->username }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-brand-200">Email</dt>
+                        <dd class="mt-0.5 break-all font-medium">{{ $user->email }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-brand-200">Email status</dt>
+                        <dd class="mt-1">
+                            @if ($user->email_verified_at)
+                                <span class="rounded-full bg-gold-400 px-2.5 py-0.5 text-xs font-semibold text-brand-900">Verified</span>
+                            @else
+                                <span class="rounded-full bg-red-500/20 px-2.5 py-0.5 text-xs font-semibold text-red-100">Not verified</span>
+                            @endif
+                        </dd>
+                    </div>
+                </dl>
+
+                <p class="mt-5 rounded-lg bg-brand-800 px-3 py-2 text-sm text-brand-100">
+                    Keep your details up to date so the cooperative can reach you about your loans.
+                </p>
+            </div>
+        </aside>
+
+        {{-- account settings --}}
+        <div class="space-y-6 lg:col-span-2">
+            @if (Laravel\Fortify\Features::canUpdateProfileInformation())
+                @livewire('profile.update-profile-information-form')
+            @endif
+
+            @if (Laravel\Fortify\Features::enabled(Laravel\Fortify\Features::updatePasswords()))
+                @livewire('profile.update-password-form')
+            @endif
+
+            @if (Laravel\Fortify\Features::canManageTwoFactorAuthentication())
+                @livewire('profile.two-factor-authentication-form')
+            @endif
+
+            @livewire('profile.logout-other-browser-sessions-form')
+
+            @if (Laravel\Jetstream\Jetstream::hasAccountDeletionFeatures())
+                @livewire('profile.delete-user-form')
+            @endif
         </div>
-
-        @stack('modals')
-
-        @livewireScripts
-    </body>
-</html>
+    </div>
+@endsection

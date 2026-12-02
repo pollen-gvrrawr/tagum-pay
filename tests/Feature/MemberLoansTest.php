@@ -172,6 +172,81 @@ test('a member can open their loan and see its payment history', function () {
         ->assertSee(['Loan #'.$loan->loan_id, '₱6,500.00', '₱4,000.00', 'Nov 20, 2026', 'Make a payment']);
 });
 
+test('the loan form shows the payment schedule preview', function () {
+    $member = Member::factory()->create();
+
+    $this->actingAs(User::find($member->user_id))
+        ->get('/member/loans/apply')
+        ->assertOk()
+        ->assertSee(['Payment Schedule Preview', 'Est. Due Date', 'Balance After']);
+});
+
+test('the payment schedule splits the total into equal monthly payments', function () {
+    $member = Member::factory()->create();
+    $loan = Loan::factory()->state(['borrower_id' => $member->member_id])->create(['loan_amount' => 10000, 'loan_term' => 12]);
+
+    $response = $this->actingAs(User::find($member->user_id))
+        ->get("/member/loans/{$loan->loan_id}")
+        ->assertOk()
+        ->assertSee(['Payment Schedule', 'Due dates will appear once the money is released.']);
+
+    $schedule = $response->viewData('schedule');
+    $first = $schedule[0];
+    $last = $schedule[11];
+
+    expect(count($schedule))->toBe(12)
+        ->and($first['payment'])->toBe(875.0)
+        ->and($first['principal'])->toBe(833.33)
+        ->and($first['interest'])->toBe(41.67)
+        ->and($first['balance'])->toBe(9625.0)
+        ->and($first['due_date'])->toBeNull()
+        ->and($first['status'])->toBeNull()
+        // the last month absorbs the rounding so the totals match exactly
+        ->and($last['principal'])->toBe(833.37)
+        ->and($last['interest'])->toBe(41.63)
+        ->and($last['balance'])->toBe(0.0)
+        ->and(round(array_sum(array_column($schedule, 'payment')), 2))->toBe(10500.0)
+        ->and(round(array_sum(array_column($schedule, 'principal')), 2))->toBe(10000.0);
+});
+
+test('the payment schedule marks months as paid, partly paid, overdue or upcoming', function () {
+    $member = Member::factory()->create();
+    $disbursed = today()->subMonthsNoOverflow(3)->subDay()->toDateString();
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])
+        ->create(['loan_amount' => 10000, 'loan_term' => 12, 'date_disbursed' => $disbursed, 'outstanding_balance' => 9225]);
+    Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 1275]);
+
+    $response = $this->actingAs(User::find($member->user_id))
+        ->get("/member/loans/{$loan->loan_id}")
+        ->assertOk();
+
+    $schedule = $response->viewData('schedule');
+
+    // 1,275 paid covers month 1 (875) and 400 of month 2
+    expect($schedule[0]['status'])->toBe('paid')
+        ->and($schedule[1]['status'])->toBe('partly paid')
+        ->and($schedule[1]['amount_left'])->toBe(475.0)
+        ->and($schedule[2]['status'])->toBe('overdue')
+        ->and($schedule[3]['status'])->toBe('upcoming')
+        ->and($schedule[0]['due_date'])->toBe(Carbon\Carbon::parse($disbursed)->addMonthsNoOverflow(1)->toDateString())
+        // 3 months are past due (2,625) minus 1,275 paid
+        ->and($response->viewData('overdueAmount'))->toBe(1350.0)
+        ->and($response->viewData('nextDue')['month'])->toBe(2);
+
+    $response->assertSee(['₱475.00 left', 'Overdue', '₱1,350.00 from past due dates']);
+});
+
+test('every month is marked paid on a fully paid loan', function () {
+    $member = Member::factory()->create();
+    $loan = Loan::factory()->paid()->state(['borrower_id' => $member->member_id])->create(['loan_term' => 6]);
+
+    $response = $this->actingAs(User::find($member->user_id))->get("/member/loans/{$loan->loan_id}")->assertOk();
+
+    expect(array_unique(array_column($response->viewData('schedule'), 'status')))->toBe(['paid'])
+        ->and($response->viewData('nextDue'))->toBeNull()
+        ->and($response->viewData('overdueAmount'))->toBe(0);
+});
+
 test('a member cannot open someone else\'s loan', function () {
     $member = Member::factory()->create();
     $otherLoan = Loan::factory()->create();

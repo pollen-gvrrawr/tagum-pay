@@ -11,7 +11,7 @@
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
                 {{-- loan details --}}
-                <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                <section class="overflow-hidden rounded-2xl border border-brand-100 bg-white">
                     <div class="flex items-start justify-between gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4">
                         <div>
                             <h2 class="text-base font-semibold text-brand-900">Loan Details</h2>
@@ -25,37 +25,42 @@
 
                     <dl class="grid grid-cols-1 gap-x-6 gap-y-4 p-6 text-sm sm:grid-cols-3">
                         <div>
-                            <dt class="text-gray-500">Loan amount</dt>
-                            <dd class="mt-1 font-semibold text-gray-900">₱{{ number_format($loan->loan_amount, 2) }}</dd>
+                            <dt class="font-medium text-brand-700">Loan amount</dt>
+                            <dd class="mt-1 font-bold text-brand-900">₱{{ number_format($loan->loan_amount, 2) }}</dd>
                         </div>
                         <div>
-                            <dt class="text-gray-500">Interest</dt>
-                            <dd class="mt-1 font-semibold text-gray-900">{{ number_format($loan->interest_rate, 2) }}%</dd>
+                            <dt class="font-medium text-brand-700">Interest</dt>
+                            <dd class="mt-1 font-bold text-brand-900">{{ number_format($loan->interest_rate, 2) }}%</dd>
                         </div>
                         <div>
-                            <dt class="text-gray-500">Loan term</dt>
-                            <dd class="mt-1 font-semibold text-gray-900">{{ $loan->loan_term }} months</dd>
+                            <dt class="font-medium text-brand-700">Loan term</dt>
+                            <dd class="mt-1 font-bold text-brand-900">{{ $loan->loan_term }} months</dd>
                         </div>
                         <div>
-                            <dt class="text-gray-500">Total to pay</dt>
-                            <dd class="mt-1 font-semibold text-gray-900">₱{{ number_format($total, 2) }}</dd>
+                            <dt class="font-medium text-brand-700">Total to pay</dt>
+                            <dd class="mt-1 font-bold text-brand-900">₱{{ number_format($total, 2) }}</dd>
                         </div>
                         <div>
-                            <dt class="text-gray-500">Monthly payment</dt>
-                            <dd class="mt-1 font-semibold text-gray-900">₱{{ number_format($total / $loan->loan_term, 2) }}</dd>
+                            <dt class="font-medium text-brand-700">Monthly payment</dt>
+                            <dd class="mt-1 font-bold text-brand-900">₱{{ number_format($total / $loan->loan_term, 2) }}</dd>
                         </div>
                         <div>
-                            <dt class="text-gray-500">Total paid</dt>
+                            <dt class="font-medium text-brand-700">Total paid</dt>
                             <dd class="mt-1 font-semibold text-brand-700">₱{{ number_format($totalPaid, 2) }}</dd>
                         </div>
                     </dl>
                 </section>
 
                 {{-- payments on this loan --}}
-                <section class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                    <div class="border-b border-gray-200 px-6 py-4">
-                        <h2 class="text-base font-semibold text-gray-900">Payment History</h2>
-                        <p class="mt-0.5 text-sm text-gray-500">{{ $payments->count() }} {{ Str::plural('payment', $payments->count()) }} on this loan</p>
+                <section class="overflow-hidden rounded-2xl border border-brand-100 bg-white">
+                    <div class="flex items-center gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4">
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-white" aria-hidden="true">
+                            <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" /></svg>
+                        </span>
+                        <div>
+                            <h2 class="text-base font-semibold text-brand-900">Payment History</h2>
+                            <p class="text-sm text-brand-700">{{ $payments->count() }} {{ Str::plural('payment', $payments->count()) }} on this loan</p>
+                        </div>
                     </div>
 
                     <div class="relative overflow-x-auto">
@@ -120,6 +125,21 @@
                             </div>
                             <p class="mt-1.5 text-xs text-brand-300">Paid ₱{{ number_format($totalPaid, 2) }} of ₱{{ number_format($total, 2) }}</p>
                         </div>
+
+                        {{-- next payment from the schedule --}}
+                        @if ($overdueAmount > 0)
+                            <div class="mt-5 rounded-lg bg-red-500/20 px-3 py-2">
+                                <p class="text-xs text-red-100">Overdue</p>
+                                <p class="text-sm font-semibold">₱{{ number_format($overdueAmount, 2) }} from past due dates</p>
+                            </div>
+                        @elseif ($nextDue)
+                            <div class="mt-5 rounded-lg bg-brand-800 px-3 py-2">
+                                <p class="text-xs text-brand-200">Next payment due</p>
+                                <p class="text-sm font-semibold">
+                                    ₱{{ number_format($nextDue['amount_left'], 2) }} on {{ date('M j, Y', strtotime($nextDue['due_date'])) }}
+                                </p>
+                            </div>
+                        @endif
                     @endif
 
                     <dl class="mt-5 space-y-1.5 border-t border-brand-700 pt-4 text-xs">
@@ -170,5 +190,86 @@
                 </div>
             </aside>
         </div>
+
+        {{-- amortization schedule --}}
+        <section class="overflow-hidden rounded-2xl border border-brand-100 bg-white">
+            <div class="flex flex-col gap-3 border-b border-brand-100 bg-brand-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gold-400 text-brand-900" aria-hidden="true">
+                        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" /></svg>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-brand-900">Payment Schedule</h2>
+                        @if ($loan->date_disbursed)
+                            <p class="text-sm text-brand-700">{{ $loan->loan_term }} monthly payments, starting one month after the money was released on {{ date('M j, Y', strtotime($loan->date_disbursed)) }}</p>
+                        @else
+                            <p class="text-sm text-brand-700">{{ $loan->loan_term }} monthly payments. Due dates will appear once the money is released.</p>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- color key for the table --}}
+                <div class="flex shrink-0 gap-4 text-xs font-semibold">
+                    <span class="flex items-center gap-1.5 text-brand-700"><span class="size-2.5 rounded-full bg-brand-600"></span> Principal</span>
+                    <span class="flex items-center gap-1.5 text-amber-700"><span class="size-2.5 rounded-full bg-gold-400"></span> Interest</span>
+                </div>
+            </div>
+
+            <div class="relative overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-brand-800 text-xs font-semibold uppercase tracking-wider text-white">
+                        <tr>
+                            <th class="w-px px-6 py-3">Month</th>
+                            <th class="px-6 py-3">Due Date</th>
+                            <th class="px-6 py-3 text-right">Payment</th>
+                            <th class="px-6 py-3 text-right">Principal</th>
+                            <th class="px-6 py-3 text-right">Interest</th>
+                            <th class="px-6 py-3 text-right">Balance After</th>
+                            @if ($loan->date_disbursed)
+                                <th class="px-6 py-3">Status</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($schedule as $row)
+                            <tr class="even:bg-brand-50/40 hover:bg-brand-50">
+                                <td class="whitespace-nowrap px-6 py-3">
+                                    <span class="inline-flex size-7 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">{{ $row['month'] }}</span>
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3 font-medium text-gray-700">
+                                    {{ $row['due_date'] ? date('M j, Y', strtotime($row['due_date'])) : 'Month '.$row['month'] }}
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3 text-right font-bold text-brand-900">₱{{ number_format($row['payment'], 2) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-right font-medium text-brand-600">₱{{ number_format($row['principal'], 2) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-right font-medium text-amber-700">₱{{ number_format($row['interest'], 2) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-right text-gray-500">₱{{ number_format($row['balance'], 2) }}</td>
+                                @if ($loan->date_disbursed)
+                                    <td class="whitespace-nowrap px-6 py-3">
+                                        @if ($row['status'] == 'paid')
+                                            <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-800">Paid</span>
+                                        @elseif ($row['status'] == 'partly paid')
+                                            <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">₱{{ number_format($row['amount_left'], 2) }} left</span>
+                                        @elseif ($row['status'] == 'overdue')
+                                            <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">Overdue</span>
+                                        @else
+                                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">Upcoming</span>
+                                        @endif
+                                    </td>
+                                @endif
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot class="border-t-2 border-brand-200 bg-brand-50 font-bold">
+                        <tr>
+                            <td colspan="2" class="px-6 py-3 text-brand-900">Total</td>
+                            <td class="whitespace-nowrap px-6 py-3 text-right text-brand-900">₱{{ number_format($total, 2) }}</td>
+                            <td class="whitespace-nowrap px-6 py-3 text-right text-brand-700">₱{{ number_format($loan->loan_amount, 2) }}</td>
+                            <td class="whitespace-nowrap px-6 py-3 text-right text-amber-700">₱{{ number_format($total - $loan->loan_amount, 2) }}</td>
+                            <td colspan="{{ $loan->date_disbursed ? 2 : 1 }}"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
     </div>
 @endsection

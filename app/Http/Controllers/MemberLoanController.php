@@ -111,7 +111,82 @@ class MemberLoanController extends Controller
         $totalPaid = $payments->sum('payment_amount');
         $paidPercent = $total > 0 ? round($totalPaid / $total * 100) : 0;
 
-        return view('member.loans.show', compact('member', 'loan', 'payments', 'total', 'totalPaid', 'paidPercent'));
+        // amortization schedule: the total is split into equal monthly payments
+        $schedule = [];
+        $nextDue = null;
+        $monthlyPayment = round($total / $loan->loan_term, 2);
+        $monthlyPrincipal = round($loan->loan_amount / $loan->loan_term, 2);
+        $balance = $total;
+        $dueSoFar = 0;
+        $owedByToday = 0;
+
+        for ($month = 1; $month <= $loan->loan_term; $month++) {
+            // the last month takes the leftover centavos from rounding
+            if ($month == $loan->loan_term) {
+                $payment = round($balance, 2);
+                $principal = round($loan->loan_amount - $monthlyPrincipal * ($loan->loan_term - 1), 2);
+            } else {
+                $payment = $monthlyPayment;
+                $principal = $monthlyPrincipal;
+            }
+
+            $balance = round($balance - $payment, 2);
+            $dueSoFar = round($dueSoFar + $payment, 2);
+
+            // due dates start one month after the money is released
+            $dueDate = null;
+            if ($loan->date_disbursed) {
+                $dueDate = Carbon::parse($loan->date_disbursed)->addMonthsNoOverflow($month)->toDateString();
+            }
+
+            // compare what was paid with what should be paid by this month
+            $status = null;
+            $amountLeft = $payment;
+            if ($loan->status == 'paid' || $totalPaid >= $dueSoFar) {
+                $status = 'paid';
+                $amountLeft = 0;
+            } elseif ($dueDate) {
+                if ($totalPaid > $dueSoFar - $payment) {
+                    $status = 'partly paid';
+                    $amountLeft = round($dueSoFar - $totalPaid, 2);
+                } elseif ($dueDate < today()->toDateString()) {
+                    $status = 'overdue';
+                } else {
+                    $status = 'upcoming';
+                }
+            }
+
+            $row = [
+                'month' => $month,
+                'due_date' => $dueDate,
+                'payment' => $payment,
+                'principal' => $principal,
+                'interest' => round($payment - $principal, 2),
+                'balance' => $balance,
+                'status' => $status,
+                'amount_left' => $amountLeft,
+            ];
+
+            // first month that still needs a payment
+            if ($nextDue == null && $dueDate && $status != 'paid') {
+                $nextDue = $row;
+            }
+
+            // how much should have been paid by today
+            if ($dueDate && $dueDate < today()->toDateString()) {
+                $owedByToday = $dueSoFar;
+            }
+
+            $schedule[] = $row;
+        }
+
+        // unpaid amount from months that are already past their due date
+        $overdueAmount = 0;
+        if ($loan->status == 'approved' && $owedByToday > $totalPaid) {
+            $overdueAmount = round($owedByToday - $totalPaid, 2);
+        }
+
+        return view('member.loans.show', compact('member', 'loan', 'payments', 'total', 'totalPaid', 'paidPercent', 'schedule', 'nextDue', 'overdueAmount'));
     }
 
     // loan application form
@@ -171,7 +246,7 @@ class MemberLoanController extends Controller
         ]);
 
         return redirect()->route('member.loans.index')
-            ->with('status', "Your loan application #{$loan->loan_id} was sent. Please wait for an employee to approve it.");
+            ->with('status', 'Your loan application was sent. Please wait for an employee to approve it.');
     }
 
     // pay a loan, marked paid when nothing is owed
