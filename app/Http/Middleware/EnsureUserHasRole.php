@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserHasRole
@@ -19,6 +20,16 @@ class EnsureUserHasRole
 
         if ($user === null || ! $user->hasRole(...$roles)) {
             abort(403, 'You do not have access to this page.');
+        }
+
+        // log out accounts made inactive while logged in
+        if (! $user->isActive()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->withErrors(['login' => 'Your account is inactive. Please contact the TagumPay administrator.']);
         }
 
         return $next($request);
