@@ -56,3 +56,17 @@ test('member sidebar links to the loan form and loan status pages only', functio
         ->assertSee([route('member.loans.create'), route('member.loans.index')])
         ->assertDontSee(['Loan Types', 'Payments', 'Administration']);
 });
+
+test('a user made inactive while logged in is logged out', function () {
+    $user = User::factory()->create(['role' => 'employee']);
+
+    $this->actingAs($user)->get('/employee/dashboard')->assertOk();
+
+    $user->update(['acc_status' => 'inactive']);
+
+    $this->get('/employee/dashboard')
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('login');
+
+    $this->assertGuest('web');
+});

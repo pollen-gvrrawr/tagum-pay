@@ -20,6 +20,12 @@
     $borrowerName = $chosenMember ? $chosenMember->first_name.' '.$chosenMember->last_name : '';
     $loanTypeName = $chosenLoanType ? $chosenLoanType->loan_type_name : '';
 
+    // borrower was deleted
+    $deletedMember = $loan->borrower_id && $memberId == $loan->borrower_id && ! $chosenMember;
+    if ($deletedMember) {
+        $borrowerName = $loan->borrower_first_name.' '.$loan->borrower_last_name;
+    }
+
     // loan type was deleted
     $deletedLoanType = $loan->loan_type_id && $loanTypeId == $loan->loan_type_id && ! $chosenLoanType;
     if ($deletedLoanType) {
@@ -88,6 +94,10 @@
                                 {{ $member->last_name }}, {{ $member->first_name }} {{ $member->middle_name }} (#{{ $member->member_id }})
                             </option>
                         @endforeach
+                        @if ($deletedMember)
+                            {{-- deleted member can't be picked --}}
+                            <option value="{{ $loan->borrower_id }}" selected disabled>{{ $borrowerName }} (deleted member)</option>
+                        @endif
                     </select>
                     <x-input-error for="borrower_id" class="mt-1.5" />
                 </div>

@@ -103,7 +103,7 @@ test('loans that are not approved or have nothing owed cannot receive payments',
 test('staff can edit a payment and the loan balance is fixed to match', function (string $role) {
     $staff = User::factory()->create(['role' => $role]);
     // the loan started at 10,000 and a 4,000 payment brought it down to 6,000
-    $loan = Loan::factory()->approved()->create(['outstanding_balance' => 6000]);
+    $loan = Loan::factory()->approved()->create(['outstanding_balance' => 6000, 'date_disbursed' => today()->subWeek()->toDateString()]);
     $payment = Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 4000]);
 
     $this->actingAs($staff)->get("/{$role}/payments/{$payment->payment_id}/edit")->assertOk()
@@ -287,4 +287,21 @@ test('the payments and loans pages both have the search box', function () {
 
     $this->actingAs($admin)->get('/admin/payments')->assertOk()->assertSee('Search borrower...');
     $this->actingAs($admin)->get('/admin/loans')->assertOk()->assertSee('Search borrower...');
+});
+
+test('a payment cannot be dated before the loan was disbursed', function () {
+    $staff = User::factory()->create(['role' => 'employee']);
+    $loan = Loan::factory()->approved()->create(['date_disbursed' => today()->toDateString()]);
+    $payment = Payment::factory()->state(['loan_id' => $loan->loan_id, 'payment_amount' => 100])->create();
+    $balance = (float) $loan->outstanding_balance;
+
+    $this->actingAs($staff)
+        ->post('/employee/payments', ['loan_id' => $loan->loan_id, 'payment_amount' => '500', 'payment_date' => today()->subDay()->toDateString()])
+        ->assertSessionHasErrors('payment_date');
+
+    $this->put("/employee/payments/{$payment->payment_id}", ['payment_amount' => '100', 'payment_date' => today()->subDay()->toDateString()])
+        ->assertSessionHasErrors('payment_date');
+
+    expect(Payment::count())->toBe(1)
+        ->and((float) $loan->refresh()->outstanding_balance)->toBe($balance);
 });
