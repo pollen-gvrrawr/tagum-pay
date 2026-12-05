@@ -145,3 +145,14 @@ test('a member cannot pay someone else\'s loan', function () {
 
     expect(Payment::count())->toBe(0);
 });
+
+test('a member paying a fully paid loan is told it cannot be paid', function () {
+    $member = Member::factory()->create();
+    $loan = Loan::factory()->paid()->state(['borrower_id' => $member->member_id])->create();
+
+    $this->actingAs(User::find($member->user_id))
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->assertSessionHasErrors(['payment_amount' => 'This loan cannot be paid right now.']);
+
+    expect(Payment::count())->toBe(0);
+});

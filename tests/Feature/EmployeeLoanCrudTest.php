@@ -252,3 +252,14 @@ test('employees cannot open the users and logs pages', function (string $path) {
 
     $this->actingAs($employee)->get($path)->assertForbidden();
 })->with(['/admin/users', '/admin/logs']);
+
+test('a loan whose borrower was deleted still shows the borrower name', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    $member = Member::factory()->create(['first_name' => 'Maria', 'last_name' => 'Reyes']);
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create();
+    $member->delete();
+
+    $this->actingAs($employee)->get("/employee/loans/{$loan->loan_id}/edit")
+        ->assertOk()
+        ->assertSee('Maria Reyes (deleted member)');
+});
