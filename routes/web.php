@@ -34,6 +34,7 @@ Route::middleware([
         Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
         Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
         Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
+        Route::post('/loans/{loan}/remind', [LoanController::class, 'remind'])->name('loans.remind');
         Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
         Route::resource('users', UserController::class)->except(['show']);
@@ -47,6 +48,7 @@ Route::middleware([
         Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
         Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
         Route::post('/loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse');
+        Route::post('/loans/{loan}/remind', [LoanController::class, 'remind'])->name('loans.remind');
         Route::resource('loan-types', LoanTypeController::class)->except(['show']);
         Route::resource('payments', PaymentController::class)->except(['show']);
     });

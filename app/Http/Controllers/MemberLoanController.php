@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PaymentReceivedMail;
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Log;
 use App\Models\Member;
 use App\Models\Payment;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class MemberLoanController extends Controller
 {
@@ -146,11 +149,16 @@ class MemberLoanController extends Controller
                 $status = 'paid';
                 $amountLeft = 0;
             } elseif ($dueDate) {
+                // part of this month was already paid
                 if ($totalPaid > $dueSoFar - $payment) {
-                    $status = 'partly paid';
                     $amountLeft = round($dueSoFar - $totalPaid, 2);
-                } elseif ($dueDate < today()->toDateString()) {
+                }
+
+                // a late month is overdue even if part of it was paid
+                if ($dueDate < today()->toDateString()) {
                     $status = 'overdue';
+                } elseif ($amountLeft < $payment) {
+                    $status = 'partly paid';
                 } else {
                     $status = 'upcoming';
                 }
@@ -275,7 +283,7 @@ class MemberLoanController extends Controller
 
         $paymentAmount = round($inputs['payment_amount'], 2);
 
-        Payment::create([
+        $payment = Payment::create([
             'loan_id' => $loan->loan_id,
             'payment_amount' => $paymentAmount,
             'payment_date' => today(),
@@ -299,6 +307,25 @@ class MemberLoanController extends Controller
             'action' => 'Paid ₱'.number_format($paymentAmount, 2)." on loan #{$loan->loan_id}",
             'date' => now(),
         ]);
+
+        // borrower's first name and email for the receipt
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        // the payment is still saved even if the receipt email fails
+        if ($borrower) {
+            try {
+                Mail::to($borrower->email)->send(new PaymentReceivedMail($borrower, $loan, $payment));
+            } catch (Exception $e) {
+                // nothing else to do, the member can see the payment on the loan page
+            }
+        }
 
         if ($status == 'paid') {
             return redirect()->route('member.loans.show', $loan->loan_id)

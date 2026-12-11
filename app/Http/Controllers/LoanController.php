@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\LoanStatusMail;
+use App\Mail\PaymentReminderMail;
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Log;
 use App\Models\Member;
 use App\Models\Payment;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class LoanController extends Controller
 {
@@ -177,10 +181,12 @@ class LoanController extends Controller
         // get borrower and loan type names
         $loan = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
             ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->leftJoin('users', 'users.user_id', '=', 'members.user_id')
             ->select(
                 'loans.*',
                 'members.first_name as borrower_first_name',
                 'members.last_name as borrower_last_name',
+                'users.email as borrower_email',
                 'loan_types.loan_type_name'
             )
             ->where('loans.loan_id', $loan->loan_id)
@@ -196,8 +202,89 @@ class LoanController extends Controller
         $loanTypes = LoanType::orderBy('loan_type_name')->get();
         $termOptions = Loan::TERM_OPTIONS;
         $interestRate = $loan->interest_rate;
+        $total = Loan::totalPayable((float) $loan->loan_amount, (float) $loan->interest_rate);
 
-        return view(Auth::user()->role.'.loans.edit', compact('loan', 'payments', 'totalPaid', 'members', 'loanTypes', 'termOptions', 'interestRate'));
+        // amortization schedule: the total is split into equal monthly payments
+        $schedule = [];
+        $nextDue = null;
+        $monthlyPayment = round($total / $loan->loan_term, 2);
+        $monthlyPrincipal = round($loan->loan_amount / $loan->loan_term, 2);
+        $balance = $total;
+        $dueSoFar = 0;
+        $owedByToday = 0;
+
+        for ($month = 1; $month <= $loan->loan_term; $month++) {
+            // the last month takes the leftover centavos from rounding
+            if ($month == $loan->loan_term) {
+                $payment = round($balance, 2);
+                $principal = round($loan->loan_amount - $monthlyPrincipal * ($loan->loan_term - 1), 2);
+            } else {
+                $payment = $monthlyPayment;
+                $principal = $monthlyPrincipal;
+            }
+
+            $balance = round($balance - $payment, 2);
+            $dueSoFar = round($dueSoFar + $payment, 2);
+
+            // due dates start one month after the money is released
+            $dueDate = null;
+            if ($loan->date_disbursed) {
+                $dueDate = Carbon::parse($loan->date_disbursed)->addMonthsNoOverflow($month)->toDateString();
+            }
+
+            // compare what was paid with what should be paid by this month
+            $status = null;
+            $amountLeft = $payment;
+            if ($loan->status == 'paid' || $totalPaid >= $dueSoFar) {
+                $status = 'paid';
+                $amountLeft = 0;
+            } elseif ($dueDate) {
+                // part of this month was already paid
+                if ($totalPaid > $dueSoFar - $payment) {
+                    $amountLeft = round($dueSoFar - $totalPaid, 2);
+                }
+
+                // a late month is overdue even if part of it was paid
+                if ($dueDate < today()->toDateString()) {
+                    $status = 'overdue';
+                } elseif ($amountLeft < $payment) {
+                    $status = 'partly paid';
+                } else {
+                    $status = 'upcoming';
+                }
+            }
+
+            // how much should have been paid by today
+            if ($dueDate && $dueDate < today()->toDateString()) {
+                $owedByToday = $dueSoFar;
+            }
+
+            $row = [
+                'month' => $month,
+                'due_date' => $dueDate,
+                'payment' => $payment,
+                'principal' => $principal,
+                'interest' => round($payment - $principal, 2),
+                'balance' => $balance,
+                'status' => $status,
+                'amount_left' => $amountLeft,
+            ];
+
+            // first month that still needs a payment
+            if ($nextDue == null && $dueDate && $status != 'paid') {
+                $nextDue = $row;
+            }
+
+            $schedule[] = $row;
+        }
+
+        // unpaid amount from months that are already past their due date
+        $overdueAmount = 0;
+        if ($loan->status == 'approved' && $owedByToday > $totalPaid) {
+            $overdueAmount = round($owedByToday - $totalPaid, 2);
+        }
+
+        return view(Auth::user()->role.'.loans.edit', compact('loan', 'payments', 'totalPaid', 'members', 'loanTypes', 'termOptions', 'interestRate', 'total', 'schedule', 'nextDue', 'overdueAmount'));
     }
 
     public function update(Request $request, Loan $loan)
@@ -288,8 +375,29 @@ class LoanController extends Controller
             'date' => now(),
         ]);
 
+        // borrower's first name and email for the email
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        // members added without a login account have no email
+        $emailError = null;
+        if ($borrower) {
+            try {
+                Mail::to($borrower->email)->send(new LoanStatusMail('approved', $borrower, $loan));
+            } catch (Exception $e) {
+                $emailError = 'The email to the member could not be sent.';
+            }
+        }
+
         return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
-            ->with('status', "Loan #{$loan->loan_id} was approved. Disburse it once the money is released to the member.");
+            ->with('status', "Loan #{$loan->loan_id} was approved. Disburse it once the money is released to the member.")
+            ->with('error', $emailError);
     }
 
     // reject a pending loan
@@ -310,8 +418,29 @@ class LoanController extends Controller
             'date' => now(),
         ]);
 
+        // borrower's first name and email for the email
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        // members added without a login account have no email
+        $emailError = null;
+        if ($borrower) {
+            try {
+                Mail::to($borrower->email)->send(new LoanStatusMail('rejected', $borrower, $loan));
+            } catch (Exception $e) {
+                $emailError = 'The email to the member could not be sent.';
+            }
+        }
+
         return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
-            ->with('status', "Loan #{$loan->loan_id} was rejected.");
+            ->with('status', "Loan #{$loan->loan_id} was rejected.")
+            ->with('error', $emailError);
     }
 
     // release the money, then the member can pay
@@ -332,7 +461,151 @@ class LoanController extends Controller
             'date' => now(),
         ]);
 
+        // payment schedule for the email, due dates start one month after today
+        $total = Loan::totalPayable((float) $loan->loan_amount, (float) $loan->interest_rate);
+        $monthlyPayment = round($total / $loan->loan_term, 2);
+        $balance = $total;
+        $schedule = [];
+
+        for ($month = 1; $month <= $loan->loan_term; $month++) {
+            // the last month takes the leftover centavos from rounding
+            if ($month == $loan->loan_term) {
+                $payment = round($balance, 2);
+            } else {
+                $payment = $monthlyPayment;
+            }
+
+            $balance = round($balance - $payment, 2);
+
+            $schedule[] = [
+                'month' => $month,
+                'due_date' => Carbon::parse($loan->date_disbursed)->addMonthsNoOverflow($month)->toDateString(),
+                'payment' => $payment,
+                'balance' => $balance,
+            ];
+        }
+
+        // borrower's first name and email for the email
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        // members added without a login account have no email
+        $emailError = null;
+        if ($borrower) {
+            try {
+                Mail::to($borrower->email)->send(new LoanStatusMail('disbursed', $borrower, $loan, $schedule));
+            } catch (Exception $e) {
+                $emailError = 'The email to the member could not be sent.';
+            }
+        }
+
         return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
-            ->with('status', "Loan #{$loan->loan_id} was disbursed. The member can now make payments.");
+            ->with('status', "Loan #{$loan->loan_id} was disbursed. The member can now make payments.")
+            ->with('error', $emailError);
+    }
+
+    // email the member about a payment that is due soon or overdue
+    public function remind(Loan $loan)
+    {
+        if (! $loan->canReceivePayment()) {
+            return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
+                ->with('error', 'Reminders can only be sent for disbursed loans that still have a balance.');
+        }
+
+        // borrower's first name and email for the email
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        if ($borrower == null) {
+            return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
+                ->with('error', 'This member has no login account, so there is no email to send the reminder to.');
+        }
+
+        $payments = Payment::where('loan_id', $loan->loan_id)->get();
+        $totalPaid = $payments->sum('payment_amount');
+        $total = Loan::totalPayable((float) $loan->loan_amount, (float) $loan->interest_rate);
+
+        // amortization schedule, to find the next payment and what is overdue
+        $nextDue = null;
+        $monthlyPayment = round($total / $loan->loan_term, 2);
+        $balance = $total;
+        $dueSoFar = 0;
+        $owedByToday = 0;
+
+        for ($month = 1; $month <= $loan->loan_term; $month++) {
+            // the last month takes the leftover centavos from rounding
+            if ($month == $loan->loan_term) {
+                $payment = round($balance, 2);
+            } else {
+                $payment = $monthlyPayment;
+            }
+
+            $balance = round($balance - $payment, 2);
+            $dueSoFar = round($dueSoFar + $payment, 2);
+            $dueDate = Carbon::parse($loan->date_disbursed)->addMonthsNoOverflow($month)->toDateString();
+
+            // first month that still needs a payment
+            if ($nextDue == null && $totalPaid < $dueSoFar) {
+                $amountLeft = $payment;
+                if ($totalPaid > $dueSoFar - $payment) {
+                    $amountLeft = round($dueSoFar - $totalPaid, 2);
+                }
+
+                $nextDue = [
+                    'month' => $month,
+                    'due_date' => $dueDate,
+                    'amount_left' => $amountLeft,
+                ];
+            }
+
+            // how much should have been paid by today
+            if ($dueDate < today()->toDateString()) {
+                $owedByToday = $dueSoFar;
+            }
+        }
+
+        // unpaid amount from months that are already past their due date
+        $overdueAmount = 0;
+        if ($owedByToday > $totalPaid) {
+            $overdueAmount = round($owedByToday - $totalPaid, 2);
+        }
+
+        // overdue notice, or a reminder starting 3 days before the due date
+        if ($overdueAmount > 0) {
+            $type = 'overdue';
+        } elseif ($nextDue && $nextDue['due_date'] <= today()->addDays(3)->toDateString()) {
+            $type = 'due soon';
+        } else {
+            return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
+                ->with('error', 'Reminders can only be sent starting 3 days before the next due date.');
+        }
+
+        try {
+            Mail::to($borrower->email)->send(new PaymentReminderMail($type, $borrower, $loan, $nextDue, $overdueAmount));
+        } catch (Exception $e) {
+            return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
+                ->with('error', 'The reminder could not be sent. Please try again later.');
+        }
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Sent a payment reminder for loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.loans.edit', $loan)
+            ->with('status', "A payment reminder was emailed to {$borrower->email}.");
     }
 }

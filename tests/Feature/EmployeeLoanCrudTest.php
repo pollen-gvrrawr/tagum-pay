@@ -263,3 +263,34 @@ test('a loan whose borrower was deleted still shows the borrower name', function
         ->assertOk()
         ->assertSee('Maria Reyes (deleted member)');
 });
+
+test('staff see the payment schedule and overdue amount on an approved loan', function (string $role) {
+    $staff = User::factory()->create(['role' => $role]);
+    $member = Member::factory()->create();
+    $disbursed = today()->subMonthsNoOverflow(3)->subDay()->toDateString();
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])
+        ->create(['loan_amount' => 10000, 'loan_term' => 12, 'date_disbursed' => $disbursed, 'outstanding_balance' => 9225]);
+    Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 1275]);
+
+    $response = $this->actingAs($staff)->get("/{$role}/loans/{$loan->loan_id}/edit")->assertOk();
+
+    $schedule = $response->viewData('schedule');
+
+    expect(count($schedule))->toBe(12)
+        ->and($schedule[0]['status'])->toBe('paid')
+        ->and($schedule[1]['status'])->toBe('overdue')
+        ->and($schedule[1]['amount_left'])->toBe(475.0)
+        ->and($schedule[3]['status'])->toBe('upcoming')
+        ->and($response->viewData('overdueAmount'))->toBe(1350.0);
+
+    $response->assertSee(['Payment Schedule', 'Overdue · ₱475.00 left', 'behind by ₱1,350.00']);
+})->with(['admin', 'employee']);
+
+test('staff do not see a payment schedule on a pending loan', function () {
+    $employee = User::factory()->create(['role' => 'employee']);
+    $loan = Loan::factory()->create();
+
+    $this->actingAs($employee)->get("/employee/loans/{$loan->loan_id}/edit")
+        ->assertOk()
+        ->assertDontSee('Payment Schedule');
+});

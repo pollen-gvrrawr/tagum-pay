@@ -102,9 +102,19 @@ test('registration rejects invalid input', function (array $overrides, string $i
     'zip code not 4 digits' => [['zip_code' => '81000'], 'zip_code'],
     'zip code with letters' => [['zip_code' => '81a0'], 'zip_code'],
     'username with spaces' => [['username' => 'juan dc'], 'username'],
+    'username with @' => [['username' => 'juan@dc'], 'username'],
     'invalid email' => [['email' => 'not-an-email'], 'email'],
     'password mismatch' => [['password_confirmation' => 'different'], 'password'],
 ])->skip(function () {
+    return ! Features::enabled(Features::registration());
+}, 'Registration support is not enabled.');
+
+test('usernames can have dots, like the staff accounts', function () {
+    $this->post('/register', validRegistrationData(['username' => 'juan.dela-cruz_1']));
+
+    $this->assertAuthenticated();
+    expect(User::firstOrFail()->username)->toBe('juan.dela-cruz_1');
+})->skip(function () {
     return ! Features::enabled(Features::registration());
 }, 'Registration support is not enabled.');
 
