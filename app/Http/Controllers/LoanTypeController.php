@@ -32,8 +32,11 @@ class LoanTypeController extends Controller
         $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'loan_type_id';
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
 
-        // count loans per loan type
-        $loanTypes = LoanType::leftJoin('loans', 'loans.loan_type_id', '=', 'loan_types.loan_type_id')
+        // count loans per loan type, joined tables don't skip deleted rows on their own
+        $loanTypes = LoanType::leftJoin('loans', function ($join) {
+            $join->on('loans.loan_type_id', '=', 'loan_types.loan_type_id')
+                ->whereNull('loans.deleted_at');
+        })
             ->select('loan_types.*')
             ->selectRaw('count(loans.loan_id) as loans_count')
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
@@ -130,5 +133,37 @@ class LoanTypeController extends Controller
 
         return redirect()->route(Auth::user()->role.'.loan-types.index')
             ->with('status', "{$loanType->loan_type_name} was deleted.");
+    }
+
+    // deleted loan types with search
+    public function archived(Request $request)
+    {
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $loanTypes = LoanType::onlyTrashed()
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(loan_type_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(description) LIKE ?', [$searchWord])))
+            ->orderBy('deleted_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view(Auth::user()->role.'.loan-types.archived', compact('loanTypes', 'search'));
+    }
+
+    public function restore($id)
+    {
+        $loanType = LoanType::onlyTrashed()->findOrFail($id);
+        $loanType->restore();
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Restored loan type #{$loanType->loan_type_id} ({$loanType->loan_type_name})",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.loan-types.archived')
+            ->with('status', "{$loanType->loan_type_name} was restored.");
     }
 }

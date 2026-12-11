@@ -26,10 +26,16 @@
                         </p>
                     </div>
 
-                    <a href="{{ route($routePrefix.'.create') }}"
-                       class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                        + Add Member
-                    </a>
+                    <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                        <a href="{{ route($routePrefix.'.archived') }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            View Archive
+                        </a>
+                        <a href="{{ route($routePrefix.'.create') }}"
+                           class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            + Add Member
+                        </a>
+                    </div>
                 </div>
 
                 <form method="GET" action="{{ route($routePrefix.'.index') }}" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -116,7 +122,7 @@
                                         @else
                                             <form method="POST" action="{{ route($routePrefix.'.destroy', $member) }}"
                                                   data-confirm="Delete {{ $member->first_name }} {{ $member->last_name }}?"
-                                                  data-confirm-text="This cannot be undone."
+                                                  data-confirm-text="They will be moved to the archive, where they can be restored."
                                                   data-confirm-button="Yes, delete"
                                                   data-confirm-type="danger">
                                                 @csrf

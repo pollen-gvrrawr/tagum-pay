@@ -68,7 +68,7 @@ test('the member gets a receipt when they pay or when staff record a payment', f
     $email = User::find($member->user_id)->email;
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create();
 
-    $this->actingAs(User::find($member->user_id))->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => 500]);
+    $this->actingAs(User::find($member->user_id))->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => 500, 'receipt' => fakeReceipt()]);
     $this->actingAs(User::factory()->create(['role' => 'employee']))->post('/employee/payments', [
         'loan_id' => $loan->loan_id,
         'payment_amount' => 10000,

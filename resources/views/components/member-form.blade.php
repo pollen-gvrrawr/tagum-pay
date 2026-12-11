@@ -139,6 +139,12 @@
                     <select id="user_id" name="user_id" class="{{ $selectClasses }}"
                             aria-invalid="{{ $errors->has('user_id') ? 'true' : 'false' }}">
                         <option value="">No account</option>
+                        {{-- an archived account stays linked until it is changed here --}}
+                        @if ($user && $user->deleted_at)
+                            <option value="{{ $user->user_id }}" @selected(old('user_id', $member->user_id) == $user->user_id)>
+                                {{ $user->username }} ({{ $user->first_name }} {{ $user->last_name }}) · archived
+                            </option>
+                        @endif
                         @foreach ($accounts as $account)
                             <option value="{{ $account->user_id }}" @selected(old('user_id', $member->user_id) == $account->user_id)>
                                 {{ $account->username }} ({{ $account->first_name }} {{ $account->last_name }})
@@ -186,7 +192,11 @@
                     <dd class="font-medium">
                         @if ($user)
                             {{ $user->username }}
-                            <span class="{{ $user->acc_status == 'active' ? 'text-gold-400' : 'text-red-300' }} capitalize">· {{ $user->acc_status }}</span>
+                            @if ($user->deleted_at)
+                                <span class="text-red-300">· archived</span>
+                            @else
+                                <span class="{{ $user->acc_status == 'active' ? 'text-gold-400' : 'text-red-300' }} capitalize">· {{ $user->acc_status }}</span>
+                            @endif
                         @else
                             None
                         @endif

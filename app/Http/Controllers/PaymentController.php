@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 
 class PaymentController extends Controller
 {
@@ -146,9 +147,11 @@ class PaymentController extends Controller
     public function store(Request $request)
     {
         $inputs = $request->validate([
-            'loan_id' => ['required', 'integer', 'exists:loans,loan_id'],
+            'loan_id' => ['required', 'integer', 'exists:loans,loan_id,deleted_at,NULL'],
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],
+            // staff can record a payment without a receipt
+            'receipt' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'loan_id.required' => 'Please choose a loan.',
             'loan_id.integer' => 'Please choose a loan from the list.',
@@ -160,6 +163,9 @@ class PaymentController extends Controller
             'payment_date.required' => 'Please enter the payment date.',
             'payment_date.date' => 'Please enter a valid payment date.',
             'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
+            'receipt.image' => 'The receipt must be an image.',
+            'receipt.mimes' => 'The receipt must be a JPG or PNG file.',
+            'receipt.max' => 'The receipt must not be bigger than 2MB.',
         ]);
 
         $loan = Loan::find($inputs['loan_id']);
@@ -184,10 +190,17 @@ class PaymentController extends Controller
                 ->withInput();
         }
 
+        // saved in storage/app/public/receipts
+        $receipt = null;
+        if ($request->hasFile('receipt')) {
+            $receipt = $request->file('receipt')->store('receipts', 'public');
+        }
+
         $payment = Payment::create([
             'loan_id' => $loan->loan_id,
             'payment_amount' => $paymentAmount,
             'payment_date' => $inputs['payment_date'],
+            'receipt' => $receipt,
         ]);
 
         $remainingBalance = round($loan->outstanding_balance - $paymentAmount, 2);
@@ -263,6 +276,7 @@ class PaymentController extends Controller
         $inputs = $request->validate([
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01'],
             'payment_date' => ['required', 'date', 'before_or_equal:today'],
+            'receipt' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'payment_amount.required' => 'Please enter the payment amount.',
             'payment_amount.numeric' => 'The payment amount must be a number.',
@@ -271,6 +285,9 @@ class PaymentController extends Controller
             'payment_date.required' => 'Please enter the payment date.',
             'payment_date.date' => 'Please enter a valid payment date.',
             'payment_date.before_or_equal' => 'The payment date cannot be in the future.',
+            'receipt.image' => 'The receipt must be an image.',
+            'receipt.mimes' => 'The receipt must be a JPG or PNG file.',
+            'receipt.max' => 'The receipt must not be bigger than 2MB.',
         ]);
 
         $loan = Loan::find($payment->loan_id);
@@ -291,9 +308,19 @@ class PaymentController extends Controller
                 ->withInput();
         }
 
+        // replace the old receipt, no new file keeps the old one
+        $receipt = $payment->receipt;
+        if ($request->hasFile('receipt')) {
+            if ($payment->receipt) {
+                Storage::disk('public')->delete($payment->receipt);
+            }
+            $receipt = $request->file('receipt')->store('receipts', 'public');
+        }
+
         $payment->update([
             'payment_amount' => $paymentAmount,
             'payment_date' => $inputs['payment_date'],
+            'receipt' => $receipt,
         ]);
 
         $remainingBalance = round($balanceBeforePayment - $paymentAmount, 2);
@@ -340,5 +367,76 @@ class PaymentController extends Controller
 
         return redirect()->route(Auth::user()->role.'.payments.index')
             ->with('status', "Payment #{$payment->payment_id} was deleted. ₱".number_format($payment->payment_amount, 2)." was added back to loan #{$loan->loan_id}.");
+    }
+
+    // deleted payments with search
+    public function archived(Request $request)
+    {
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $payments = Payment::onlyTrashed()
+            ->join('loans', 'loans.loan_id', '=', 'payments.loan_id')
+            ->join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select(
+                'payments.*',
+                'members.first_name as borrower_first_name',
+                'members.middle_name as borrower_middle_name',
+                'members.last_name as borrower_last_name',
+                'loan_types.loan_type_name',
+                'loans.outstanding_balance as loan_balance'
+            )
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(members.first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(members.first_name || ' ' || members.last_name) LIKE ?", [$searchWord])
+                ->orWhereRaw('LOWER(loan_types.loan_type_name) LIKE ?', [$searchWord])))
+            ->orderBy('payments.deleted_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view(Auth::user()->role.'.payments.archived', compact('payments', 'search'));
+    }
+
+    // the amount comes off the loan balance again
+    public function restore($id)
+    {
+        $payment = Payment::onlyTrashed()->findOrFail($id);
+        $loan = Loan::find($payment->loan_id);
+
+        if (! $loan || ! $loan->canReceivePayment()) {
+            return redirect()->route(Auth::user()->role.'.payments.archived')
+                ->with('error', "Payment #{$payment->payment_id} cannot be restored because loan #{$payment->loan_id} can no longer receive payments.");
+        }
+
+        if ($payment->payment_amount > $loan->outstanding_balance) {
+            return redirect()->route(Auth::user()->role.'.payments.archived')
+                ->with('error', "Payment #{$payment->payment_id} cannot be restored because ₱".number_format($payment->payment_amount, 2).' is more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.');
+        }
+
+        $payment->restore();
+
+        $remainingBalance = round($loan->outstanding_balance - $payment->payment_amount, 2);
+
+        if ($remainingBalance <= 0) {
+            $status = 'paid';
+        } else {
+            $status = 'approved';
+        }
+
+        $loan->update([
+            'outstanding_balance' => $remainingBalance,
+            'status' => $status,
+        ]);
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Restored payment #{$payment->payment_id} (₱".number_format($payment->payment_amount, 2).") on loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.payments.archived')
+            ->with('status', "Payment #{$payment->payment_id} was restored. ₱".number_format($payment->payment_amount, 2)." was taken off loan #{$loan->loan_id} again.");
     }
 }

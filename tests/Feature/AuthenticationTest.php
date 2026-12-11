@@ -60,7 +60,32 @@ test('users cannot authenticate with invalid password', function () {
     $this->post('/login', [
         'login' => $user->username,
         'password' => 'wrong-password',
-    ])->assertSessionHasErrors('login');
+    ])->assertSessionHasErrors(['login' => 'The username, email, or password you entered is incorrect. Please try again.']);
+
+    $this->assertGuest();
+});
+
+test('failed logins show a friendly popup instead of a validation error', function () {
+    $user = User::factory()->create();
+
+    $this->from('/login')->followingRedirects()
+        ->post('/login', ['login' => $user->username, 'password' => 'wrong-password'])
+        ->assertSee('Unable to log in')
+        ->assertDontSee('Validation Error');
+
+    $this->from('/login')->followingRedirects()
+        ->post('/login', ['login' => '', 'password' => ''])
+        ->assertSee('Missing details');
+});
+
+test('a deleted account gets the same message as a wrong password', function () {
+    $user = User::factory()->create(['password' => bcrypt('password')]);
+    $user->delete();
+
+    $this->post('/login', [
+        'login' => $user->username,
+        'password' => 'password',
+    ])->assertSessionHasErrors(['login' => 'The username, email, or password you entered is incorrect. Please try again.']);
 
     $this->assertGuest();
 });

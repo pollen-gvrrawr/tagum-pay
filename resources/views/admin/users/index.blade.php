@@ -20,10 +20,21 @@
                         <p class="text-sm text-gray-500">{{ number_format($users->total()) }} {{ Str::plural('user', $users->total()) }}</p>
                     </div>
 
-                    <a href="{{ route($routePrefix.'.create') }}"
-                       class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                        + Add User
-                    </a>
+                    <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                        {{-- same filters on the card view --}}
+                        <a href="{{ route($routePrefix.'.cards', ['search' => $search, 'role' => $role, 'acc_status' => $status]) }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            Card View
+                        </a>
+                        <a href="{{ route($routePrefix.'.archived') }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            View Archive
+                        </a>
+                        <a href="{{ route($routePrefix.'.create') }}"
+                           class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            + Add User
+                        </a>
+                    </div>
                 </div>
 
                 <form method="GET" action="{{ route($routePrefix.'.index') }}" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -77,13 +88,18 @@
                             <tr class="even:bg-gray-50 hover:bg-brand-50">
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $user->user_id }}</td>
                                 <td class="whitespace-nowrap px-6 py-3">
-                                    <p class="font-medium text-gray-900">
-                                        {{ $user->first_name }} {{ $user->middle_name }} {{ $user->last_name }}
-                                        @if ($user->user_id == Auth::user()->user_id)
-                                            <span class="ms-1 rounded-full bg-gold-300/50 px-2 py-0.5 text-xs font-semibold text-amber-900">You</span>
-                                        @endif
-                                    </p>
-                                    <span class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold capitalize text-gray-700">{{ $user->role }}</span>
+                                    <div class="flex items-center gap-3">
+                                        <x-profile-picture :user="$user" class="size-10" />
+                                        <div>
+                                            <p class="font-medium text-gray-900">
+                                                {{ $user->first_name }} {{ $user->middle_name }} {{ $user->last_name }}
+                                                @if ($user->user_id == Auth::user()->user_id)
+                                                    <span class="ms-1 rounded-full bg-gold-300/50 px-2 py-0.5 text-xs font-semibold text-amber-900">You</span>
+                                                @endif
+                                            </p>
+                                            <span class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold capitalize text-gray-700">{{ $user->role }}</span>
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $user->email }}</td>
                                 <td class="whitespace-nowrap px-6 py-3">

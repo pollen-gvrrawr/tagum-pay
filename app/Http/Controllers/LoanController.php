@@ -181,7 +181,11 @@ class LoanController extends Controller
         // get borrower and loan type names
         $loan = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
             ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
-            ->leftJoin('users', 'users.user_id', '=', 'members.user_id')
+            // no email when the account is archived
+            ->leftJoin('users', function ($join) {
+                $join->on('users.user_id', '=', 'members.user_id')
+                    ->whereNull('users.deleted_at');
+            })
             ->select(
                 'loans.*',
                 'members.first_name as borrower_first_name',
@@ -354,6 +358,56 @@ class LoanController extends Controller
 
         return redirect()->route(Auth::user()->role.'.loans.index')
             ->with('status', "Loan #{$loanId} was deleted.");
+    }
+
+    // deleted loans with search, only pending and rejected loans end up here
+    public function archived(Request $request)
+    {
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $loans = Loan::onlyTrashed()
+            ->join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select(
+                'loans.*',
+                'members.first_name as borrower_first_name',
+                'members.middle_name as borrower_middle_name',
+                'members.last_name as borrower_last_name',
+                'loan_types.loan_type_name'
+            )
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(members.first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(members.last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(members.first_name || ' ' || members.last_name) LIKE ?", [$searchWord])
+                ->orWhereRaw('LOWER(loan_types.loan_type_name) LIKE ?', [$searchWord])))
+            ->orderBy('loans.deleted_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view(Auth::user()->role.'.loans.archived', compact('loans', 'search'));
+    }
+
+    public function restore($id)
+    {
+        $loan = Loan::onlyTrashed()->findOrFail($id);
+
+        // the borrower must not be deleted
+        if (! Member::find($loan->borrower_id)) {
+            return redirect()->route(Auth::user()->role.'.loans.archived')
+                ->with('error', "Loan #{$loan->loan_id} cannot be restored because its borrower was deleted. Restore the member first.");
+        }
+
+        $loan->restore();
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Restored loan #{$loan->loan_id}",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.loans.archived')
+            ->with('status', "Loan #{$loan->loan_id} was restored.");
     }
 
     // approve a pending loan

@@ -45,10 +45,16 @@
                         <p class="text-sm text-gray-500">{{ number_format($payments->total()) }} {{ Str::plural('payment', $payments->total()) }}</p>
                     </div>
 
-                    <a href="{{ route($routePrefix.'.create') }}"
-                       class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                        + Record Payment
-                    </a>
+                    <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                        <a href="{{ route($routePrefix.'.archived') }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            View Archive
+                        </a>
+                        <a href="{{ route($routePrefix.'.create') }}"
+                           class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            + Record Payment
+                        </a>
+                    </div>
                 </div>
 
                 <x-table-filters :loan-types="$loanTypes" date-label="Payment date" range-label="payments made" :period-range="$periodRange" :search="true" />
@@ -64,6 +70,7 @@
                             <x-sortable-header column="payment_amount" :sort="$sort" :direction="$direction" class="w-[18%]">Amount Paid</x-sortable-header>
                             <x-sortable-header column="payment_date" :sort="$sort" :direction="$direction" class="w-[18%]">Payment Date</x-sortable-header>
                             <x-sortable-header column="status" :sort="$sort" :direction="$direction" class="w-[18%]">Loan Status</x-sortable-header>
+                            <th class="px-6 py-3">Receipt</th>
                             <th class="w-px px-6 py-3"><span class="sr-only">Actions</span></th>
                         </tr>
                     </thead>
@@ -80,6 +87,18 @@
                                     <p class="text-gray-700">{{ date('M j, Y', strtotime($payment->payment_date)) }}</p>
                                 </td>
                                 <td class="whitespace-nowrap px-6 py-3"><x-loan-status :status="$payment->loan_status" /></td>
+                                <td class="whitespace-nowrap px-6 py-3">
+                                    @if ($payment->receipt)
+                                        {{-- if the file is missing (e.g. Render cleared its disk), say so instead of a broken image --}}
+                                        <a href="{{ asset('storage/'.$payment->receipt) }}" target="_blank" rel="noopener" title="View receipt">
+                                            <img src="{{ asset('storage/'.$payment->receipt) }}" alt="Receipt for payment {{ $payment->payment_id }}" class="size-10 rounded-lg border border-gray-200 object-cover hover:ring-2 hover:ring-brand-500"
+                                                 onerror="this.parentElement.style.display = 'none'; this.parentElement.nextElementSibling.style.display = 'inline';">
+                                        </a>
+                                        <span style="display: none" class="text-xs text-gray-400">Receipt unavailable</span>
+                                    @else
+                                        <span class="text-gray-400">None</span>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap px-6 py-3">
                                     <div class="flex items-center justify-end gap-1">
                                         <a href="{{ route($routePrefix.'.edit', $payment) }}" title="Edit"
@@ -103,7 +122,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-gray-500">
+                                <td colspan="7" class="px-6 py-10 text-center text-gray-500">
                                     {{ $hasFilters ? 'No payments match these filters.' : 'No payments found.' }}
                                 </td>
                             </tr>

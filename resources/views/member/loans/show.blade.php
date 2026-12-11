@@ -70,6 +70,7 @@
                                     <th class="w-px px-6 py-3">ID</th>
                                     <th class="px-6 py-3">Amount Paid</th>
                                     <th class="px-6 py-3">Payment Date</th>
+                                    <th class="px-6 py-3">Receipt</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
@@ -78,10 +79,22 @@
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $payment->payment_id }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 font-semibold text-brand-700">₱{{ number_format($payment->payment_amount, 2) }}</td>
                                         <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y', strtotime($payment->payment_date)) }}</td>
+                                        <td class="whitespace-nowrap px-6 py-3">
+                                            @if ($payment->receipt)
+                                                {{-- if the file is missing (e.g. Render cleared its disk), say so instead of a broken image --}}
+                                                <a href="{{ asset('storage/'.$payment->receipt) }}" target="_blank" rel="noopener" title="View receipt">
+                                                    <img src="{{ asset('storage/'.$payment->receipt) }}" alt="Receipt for payment {{ $payment->payment_id }}" class="size-10 rounded-lg border border-gray-200 object-cover hover:ring-2 hover:ring-brand-500"
+                                                         onerror="this.parentElement.style.display = 'none'; this.parentElement.nextElementSibling.style.display = 'inline';">
+                                                </a>
+                                                <span style="display: none" class="text-xs text-gray-400">Receipt unavailable</span>
+                                            @else
+                                                <span class="text-gray-400">None</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="px-6 py-10 text-center text-gray-500">No payments on this loan yet.</td>
+                                        <td colspan="4" class="px-6 py-10 text-center text-gray-500">No payments on this loan yet.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -170,7 +183,7 @@
 
                     {{-- pay form, only for loans that can be paid --}}
                     @if ($loan->canReceivePayment())
-                        <form method="POST" action="{{ route('member.loans.payments.store', $loan->loan_id) }}" class="mt-5 border-t border-brand-700 pt-4" novalidate>
+                        <form method="POST" action="{{ route('member.loans.payments.store', $loan->loan_id) }}" enctype="multipart/form-data" class="mt-5 border-t border-brand-700 pt-4" novalidate>
                             @csrf
                             <label for="payment_amount" class="text-sm text-brand-200">Make a payment</label>
                             <div class="mt-1.5 flex gap-2">
@@ -183,6 +196,16 @@
                                 </button>
                             </div>
                             @error('payment_amount')
+                                <p class="mt-1.5 text-sm text-red-300">{{ $message }}</p>
+                            @enderror
+
+                            {{-- proof of payment --}}
+                            <label for="receipt" class="mt-3 block text-sm text-brand-200">Receipt <span class="text-gold-400">*</span></label>
+                            <input id="receipt" name="receipt" type="file" accept="image/png, image/jpeg" required
+                                   class="mt-1.5 block w-full rounded-lg bg-white text-sm text-gray-700 file:me-3 file:border-0 file:bg-gold-400 file:px-4 file:py-2 file:font-semibold file:text-brand-900 hover:file:bg-gold-300"
+                                   aria-describedby="receipt-hint">
+                            <p id="receipt-hint" class="mt-1 text-xs text-brand-200">A photo or screenshot of your receipt. JPG or PNG, up to 2MB.</p>
+                            @error('receipt')
                                 <p class="mt-1.5 text-sm text-red-300">{{ $message }}</p>
                             @enderror
                         </form>

@@ -53,4 +53,4 @@ RUN composer dump-autoload --optimize --no-dev --no-interaction \
 EXPOSE 10000
 
 # Cache config, routes and views when the server starts (Render's environment variables exist by then)
-CMD ["sh", "-c", "php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"]
+CMD ["sh", "-c", "php artisan storage:link --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && apache2-foreground"]

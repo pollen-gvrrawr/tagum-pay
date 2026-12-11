@@ -4,10 +4,14 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Loan extends Model
 {
     use HasFactory;
+
+    // soft delete
+    use SoftDeletes;
 
     // interest rate in percent
     public const DEFAULT_INTEREST_RATE = 5.00;

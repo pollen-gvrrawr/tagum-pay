@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /*
@@ -47,4 +49,12 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+// fake receipt upload, files go to a fake disk instead of storage/app/public
+function fakeReceipt($name = 'receipt.jpg')
+{
+    Storage::fake('public');
+
+    return UploadedFile::fake()->create($name, 100, 'image/jpeg');
 }
