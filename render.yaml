@@ -27,10 +27,17 @@ services:
         value: "true"
       - key: SESSION_DRIVER
         value: database
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
       - key: LOG_CHANNEL
         value: stderr
+      # brevo mail api for render
       - key: MAIL_MAILER
-        value: log
+        value: brevo
+      - key: MAIL_FROM_NAME
+        value: Tagum Pay
       # secrets
       - key: APP_KEY
         sync: false
@@ -39,4 +46,8 @@ services:
       - key: DB_USERNAME
         sync: false
       - key: DB_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_ADDRESS
         sync: false
