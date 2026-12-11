@@ -23,7 +23,7 @@
 @endphp
 
 {{-- show our own error messages --}}
-<form method="POST" action="{{ $action }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
+<form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
       x-on:submit="if (tooMuch()) $event.preventDefault()"
       x-data="{
           balance: {{ (float) $balance }},
@@ -141,6 +141,35 @@
                              class="mt-1.5 block w-full {{ $errors->has('payment_date') ? $errorClasses : '' }}" required max="{{ today()->toDateString() }}"
                              aria-invalid="{{ $errors->has('payment_date') ? 'true' : 'false' }}" />
                     <x-input-error for="payment_date" class="mt-1.5" />
+                </div>
+            </section>
+
+            {{-- step 3: receipt --}}
+            <section class="p-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">3</span>
+                    <h3 class="font-semibold text-brand-900">Receipt</h3>
+                </div>
+                <p class="mt-2 text-sm text-brand-700">
+                    Optional. A photo of the receipt, JPG or PNG, up to 2MB.{{ $payment->receipt ? ' Choose a new file to replace the current one.' : '' }}
+                </p>
+
+                <div class="mt-4 flex items-center gap-4">
+                    @if ($payment->receipt)
+                        {{-- if the file is missing (e.g. Render cleared its disk), say so instead of a broken image --}}
+                        <a href="{{ asset('storage/'.$payment->receipt) }}" target="_blank" rel="noopener" title="View current receipt" class="shrink-0">
+                            <img src="{{ asset('storage/'.$payment->receipt) }}" alt="Current receipt" class="size-16 rounded-lg border border-gray-200 object-cover"
+                                 onerror="this.parentElement.style.display = 'none'; this.parentElement.nextElementSibling.style.display = 'block';">
+                        </a>
+                        <span style="display: none" class="w-24 shrink-0 text-xs text-gray-400">Receipt unavailable, upload it again</span>
+                    @endif
+                    <div class="flex-1">
+                        <x-label for="receipt" value="Receipt image" />
+                        <input id="receipt" name="receipt" type="file" accept="image/png, image/jpeg"
+                               class="mt-1.5 block w-full rounded-lg border border-gray-300 text-sm text-gray-700 file:me-3 file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-semibold file:text-brand-700 hover:file:bg-brand-100 {{ $errors->has('receipt') ? $errorClasses : '' }}"
+                               aria-invalid="{{ $errors->has('receipt') ? 'true' : 'false' }}" />
+                        <x-input-error for="receipt" class="mt-1.5" />
+                    </div>
                 </div>
             </section>
         </div>

@@ -47,6 +47,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'role',
         'acc_status',
+        'profile_picture',
     ];
 
     /**

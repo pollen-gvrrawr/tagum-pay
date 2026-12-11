@@ -273,12 +273,18 @@ class MemberLoanController extends Controller
 
         $inputs = $request->validate([
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:'.$loan->outstanding_balance],
+            // proof of payment
+            'receipt' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'payment_amount.required' => 'Please enter how much you want to pay.',
             'payment_amount.numeric' => 'The payment amount must be a number.',
             'payment_amount.decimal' => 'The payment can have at most 2 decimal places.',
             'payment_amount.min' => 'The payment must be more than ₱0.',
             'payment_amount.max' => 'You cannot pay more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.',
+            'receipt.required' => 'Please upload a photo of your payment receipt.',
+            'receipt.image' => 'The receipt must be an image.',
+            'receipt.mimes' => 'The receipt must be a JPG or PNG file.',
+            'receipt.max' => 'The receipt must not be bigger than 2MB.',
         ]);
 
         $paymentAmount = round($inputs['payment_amount'], 2);
@@ -287,6 +293,8 @@ class MemberLoanController extends Controller
             'loan_id' => $loan->loan_id,
             'payment_amount' => $paymentAmount,
             'payment_date' => today(),
+            // saved in storage/app/public/receipts
+            'receipt' => $request->file('receipt')->store('receipts', 'public'),
         ]);
 
         $remainingBalance = round($loan->outstanding_balance - $paymentAmount, 2);

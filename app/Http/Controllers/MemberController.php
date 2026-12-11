@@ -36,8 +36,16 @@ class MemberController extends Controller
         $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
 
         // get login account and loan count
-        $query = Member::leftJoin('users', 'users.user_id', '=', 'members.user_id')
-            ->leftJoin('loans', 'loans.borrower_id', '=', 'members.member_id')
+        // archived accounts show as no account
+        $query = Member::leftJoin('users', function ($join) {
+            $join->on('users.user_id', '=', 'members.user_id')
+                ->whereNull('users.deleted_at');
+        })
+            // joined tables don't skip deleted rows on their own
+            ->leftJoin('loans', function ($join) {
+                $join->on('loans.borrower_id', '=', 'members.member_id')
+                    ->whereNull('loans.deleted_at');
+            })
             ->select('members.*', 'users.username', 'users.acc_status')
             ->selectRaw('count(loans.loan_id) as loans_count')
             // search name, contact, address, or username
@@ -69,8 +77,8 @@ class MemberController extends Controller
     {
         $member = new Member;
 
-        // member accounts not linked yet
-        $linkedUserIds = Member::whereNotNull('user_id')->pluck('user_id');
+        // member accounts not linked yet, archived members keep theirs
+        $linkedUserIds = Member::withTrashed()->whereNotNull('user_id')->pluck('user_id');
         $accounts = User::where('role', 'member')
             ->whereNotIn('user_id', $linkedUserIds)
             ->orderBy('username')
@@ -140,8 +148,8 @@ class MemberController extends Controller
     // member details and their loans
     public function edit(Member $member)
     {
-        // member's login account
-        $user = User::where('user_id', $member->user_id)->first();
+        // member's login account, even if it is archived
+        $user = User::withTrashed()->where('user_id', $member->user_id)->first();
 
         // this member's loans, newest first
         $loans = Loan::join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
@@ -154,8 +162,8 @@ class MemberController extends Controller
         $totalBorrowed = $loans->whereIn('status', ['approved', 'paid'])->sum('loan_amount');
         $totalOwed = $loans->where('status', 'approved')->sum('outstanding_balance');
 
-        // unlinked accounts plus this member's own
-        $linkedUserIds = Member::whereNotNull('user_id')
+        // unlinked accounts plus this member's own, archived members keep theirs
+        $linkedUserIds = Member::withTrashed()->whereNotNull('user_id')
             ->where('member_id', '!=', $member->member_id)
             ->pluck('user_id');
         $accounts = User::where('role', 'member')
@@ -206,7 +214,8 @@ class MemberController extends Controller
             'user_id.unique' => 'That account is already linked to another member.',
         ]);
 
-        if ($request->user_id && User::where('user_id', $request->user_id)->where('role', 'member')->doesntExist()) {
+        // keeping the current account is fine even if it is archived
+        if ($request->user_id && $request->user_id != $member->user_id && User::where('user_id', $request->user_id)->where('role', 'member')->doesntExist()) {
             return redirect()->back()
                 ->withErrors(['user_id' => 'Please choose a member account from the list.'])
                 ->withInput();
@@ -233,9 +242,7 @@ class MemberController extends Controller
                 ->with('error', 'This member has loans, so only an admin can delete them.');
         }
 
-        // unlink the login account
-        $member->update(['user_id' => null]);
-
+        // the login account stays linked so restoring brings it back
         $name = "{$member->first_name} {$member->last_name}";
         $member->delete();
 
@@ -247,5 +254,41 @@ class MemberController extends Controller
 
         return redirect()->route(Auth::user()->role.'.members.index')
             ->with('status', "{$name} was deleted.");
+    }
+
+    // deleted members with search
+    public function archived(Request $request)
+    {
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $members = Member::onlyTrashed()
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(first_name || ' ' || last_name) LIKE ?", [$searchWord])
+                ->orWhereRaw('contact_no LIKE ?', [$searchWord])))
+            ->orderBy('deleted_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view(Auth::user()->role.'.members.archived', compact('members', 'search'));
+    }
+
+    public function restore($id)
+    {
+        $member = Member::onlyTrashed()->findOrFail($id);
+        $member->restore();
+
+        $name = "{$member->first_name} {$member->last_name}";
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Restored member #{$member->member_id} ({$name})",
+            'date' => now(),
+        ]);
+
+        return redirect()->route(Auth::user()->role.'.members.archived')
+            ->with('status', "{$name} was restored.");
     }
 }

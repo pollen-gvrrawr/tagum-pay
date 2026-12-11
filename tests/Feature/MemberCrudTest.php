@@ -148,9 +148,9 @@ test('staff can delete a member without loans', function (string $role) {
         ->assertRedirect(route("{$role}.members.index"))
         ->assertSessionHas('status', 'Maria Reyes was deleted.');
 
-    // soft deleted and login account unlinked
+    // soft deleted, the login account stays linked for when it is restored
     expect(Member::count())->toBe(0)
-        ->and(Member::withTrashed()->find($member->member_id)->user_id)->toBeNull()
+        ->and(Member::withTrashed()->find($member->member_id)->user_id)->toBe($account->user_id)
         ->and($account->fresh())->not->toBeNull()
         ->and(Log::where('action', "Deleted member #{$member->member_id} (Maria Reyes)")->exists())->toBeTrue();
 })->with(['admin', 'employee']);

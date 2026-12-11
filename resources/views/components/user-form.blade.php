@@ -9,7 +9,7 @@
 @endphp
 
 {{-- show our own error messages --}}
-<form method="POST" action="{{ $action }}" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
+<form method="POST" action="{{ $action }}" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3" novalidate
       x-data="{
           firstName: @js((string) old('first_name', $user->first_name)),
           lastName: @js((string) old('last_name', $user->last_name)),
@@ -151,6 +151,30 @@
                         <x-label for="password_confirmation" value="Confirm password" :required="! $editing" />
                         <x-input id="password_confirmation" name="password_confirmation" type="password"
                                  class="mt-1.5 block w-full" :required="! $editing" minlength="8" autocomplete="new-password" />
+                    </div>
+                </div>
+            </section>
+
+            {{-- step 5: profile picture --}}
+            <section class="p-6">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-7 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">5</span>
+                    <h3 class="font-semibold text-brand-900">Profile Picture</h3>
+                </div>
+                <p class="mt-2 text-sm text-brand-700">
+                    Optional. JPG or PNG, up to 2MB.{{ $editing && $user->profile_picture ? ' Choose a new file to replace the current picture.' : '' }}
+                </p>
+
+                <div class="mt-4 flex items-center gap-4">
+                    @if ($editing)
+                        <x-profile-picture :user="$user" class="size-16 text-lg" />
+                    @endif
+                    <div class="flex-1">
+                        <x-label for="profile_picture" value="Picture" />
+                        <input id="profile_picture" name="profile_picture" type="file" accept="image/png, image/jpeg"
+                               class="mt-1.5 block w-full rounded-lg border border-gray-300 text-sm text-gray-700 file:me-3 file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-semibold file:text-brand-700 hover:file:bg-brand-100 {{ $errors->has('profile_picture') ? $errorClasses : '' }}"
+                               aria-invalid="{{ $errors->has('profile_picture') ? 'true' : 'false' }}" />
+                        <x-input-error for="profile_picture" class="mt-1.5" />
                     </div>
                 </div>
             </section>

@@ -84,7 +84,7 @@ test('a partial payment lowers the balance and keeps the loan approved', functio
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create(['outstanding_balance' => 10500]);
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '4000'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '4000', 'receipt' => fakeReceipt()])
         ->assertRedirect(route('member.loans.show', $loan->loan_id));
 
     $loan->refresh();
@@ -102,7 +102,7 @@ test('paying the full balance marks the loan as paid', function () {
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create(['outstanding_balance' => 10500]);
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '10500'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '10500', 'receipt' => fakeReceipt()])
         ->assertSessionHas('status', "Loan #{$loan->loan_id} is now fully paid. Thank you!");
 
     $loan->refresh();
@@ -118,7 +118,7 @@ test('a member cannot pay more than the balance', function () {
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create(['outstanding_balance' => 1000]);
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '1000.01'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '1000.01', 'receipt' => fakeReceipt()])
         ->assertSessionHasErrors('payment_amount');
 
     expect(Payment::count())->toBe(0);
@@ -129,7 +129,7 @@ test('a member cannot pay a loan that is not approved', function (string $status
     $loan = Loan::factory()->state(['borrower_id' => $member->member_id])->create(['status' => $status, 'outstanding_balance' => 1000]);
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
         ->assertSessionHasErrors('payment_amount');
 
     expect(Payment::count())->toBe(0);
@@ -140,7 +140,7 @@ test('a member cannot pay someone else\'s loan', function () {
     $otherLoan = Loan::factory()->approved()->create();
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$otherLoan->loan_id}/payments", ['payment_amount' => '500'])
+        ->post("/member/loans/{$otherLoan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
         ->assertForbidden();
 
     expect(Payment::count())->toBe(0);
@@ -259,7 +259,7 @@ test('a member paying a fully paid loan is told it cannot be paid', function () 
     $loan = Loan::factory()->paid()->state(['borrower_id' => $member->member_id])->create();
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
         ->assertSessionHasErrors(['payment_amount' => 'This loan cannot be paid right now.']);
 
     expect(Payment::count())->toBe(0);

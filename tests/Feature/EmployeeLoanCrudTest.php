@@ -151,7 +151,7 @@ test('disbursing an approved loan sets the date disbursed and lets the member pa
 
     // approved but not disbursed yet: the member cannot pay
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
         ->assertSessionHasErrors('payment_amount');
 
     $this->actingAs($employee)->post("/employee/loans/{$loan->loan_id}/disburse")->assertSessionHas('status');
@@ -159,7 +159,7 @@ test('disbursing an approved loan sets the date disbursed and lets the member pa
     expect(date('Y-m-d', strtotime($loan->refresh()->date_disbursed)))->toBe(today()->toDateString());
 
     $this->actingAs(User::find($member->user_id))
-        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
         ->assertSessionHasNoErrors();
 
     expect(Payment::where('loan_id', $loan->loan_id)->count())->toBe(1);

@@ -123,13 +123,15 @@
             </div>
 
             @if ($errors->any())
+                {{-- empty fields, or a login that did not go through --}}
+                @php($popupTitle = $errors->has('password') || ! old('login') ? 'Missing details' : 'Unable to log in')
                 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
                 <script>
                     Swal.fire({
                         position: "center",
                         icon: "error",
-                        title: "Validation Error",
-                        text: "Please check the highlighted fields and try again.",
+                        title: @js($popupTitle),
+                        text: @js($errors->first()),
                         confirmButtonText: "OK",
                         confirmButtonColor: "#1a7d54"
                     });

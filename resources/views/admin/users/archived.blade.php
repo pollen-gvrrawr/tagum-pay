@@ -1,0 +1,107 @@
+@extends('layouts.admin')
+
+@section('title', 'Archived Users')
+
+@php($routePrefix = 'admin.users')
+@php($inputClasses = 'rounded-lg border-gray-300 py-1.5 text-sm text-gray-700 shadow-sm focus:border-brand-500 focus:ring-brand-500')
+
+@section('content')
+    <div class="space-y-4">
+        @if (session('status'))
+            <div class="rounded-2xl border border-brand-200 bg-brand-50 px-6 py-4 text-sm font-medium text-brand-800" role="status">{{ session('status') }}</div>
+        @endif
+        @if (session('error'))
+            <div class="rounded-2xl border border-red-200 bg-red-50 px-6 py-4 text-sm font-medium text-red-700" role="alert">{{ session('error') }}</div>
+        @endif
+
+        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            {{-- title, count, and search --}}
+            <div class="space-y-4 border-b border-gray-200 px-6 py-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-900">Archived Users</h2>
+                        <p class="mt-0.5 text-sm text-gray-500">
+                            {{ number_format($users->total()) }} deleted {{ Str::plural('user', $users->total()) }}
+                        </p>
+                    </div>
+
+                    <a href="{{ route($routePrefix.'.index') }}"
+                       class="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        &larr; Back to Users
+                    </a>
+                </div>
+
+                <form method="GET" action="{{ route($routePrefix.'.archived') }}" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                    <input name="search" type="search" value="{{ $search }}" placeholder="Search name, username, or email..."
+                           aria-label="Search" class="{{ $inputClasses }} col-span-2 w-full sm:w-80">
+
+                    <button type="submit" class="rounded-lg bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        Search
+                    </button>
+
+                    @if ($search)
+                        <a href="{{ route($routePrefix.'.archived') }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-center text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            Clear search
+                        </a>
+                    @endif
+                </form>
+            </div>
+
+            <div class="relative overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-brand-800 text-xs font-semibold uppercase tracking-wider text-white">
+                        <tr>
+                            <th class="w-px px-6 py-3">ID</th>
+                            <th class="px-6 py-3">Name</th>
+                            <th class="px-6 py-3">Email</th>
+                            <th class="px-6 py-3">Username</th>
+                            <th class="px-6 py-3">Date Deleted</th>
+                            <th class="w-px px-6 py-3"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @forelse ($users as $user)
+                            <tr class="even:bg-gray-50 hover:bg-brand-50">
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ $user->user_id }}</td>
+                                <td class="whitespace-nowrap px-6 py-3">
+                                    <p class="font-medium text-gray-900">{{ $user->first_name }} {{ $user->middle_name }} {{ $user->last_name }}</p>
+                                    <span class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold capitalize text-gray-700">{{ $user->role }}</span>
+                                </td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-700">{{ $user->email }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-900">{{ $user->username }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-gray-500">{{ date('M j, Y g:i A', strtotime($user->deleted_at)) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3">
+                                    <form method="POST" action="{{ route($routePrefix.'.restore', $user->user_id) }}"
+                                          data-confirm="Restore {{ $user->username }}?"
+                                          data-confirm-text="This account will be able to log in again."
+                                          data-confirm-button="Yes, restore">
+                                        @csrf
+                                        <button type="submit" title="Restore"
+                                                class="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                                            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
+                                            Restore
+                                            <span class="sr-only">{{ $user->username }}</span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-6 py-10 text-center text-gray-500">
+                                    {{ $search ? 'No deleted users match this search.' : 'No deleted users.' }}
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($users->hasPages())
+                <div class="border-t border-gray-200 px-6 py-4">
+                    {{ $users->links('elements.pagination') }}
+                </div>
+            @endif
+        </div>
+    </div>
+@endsection

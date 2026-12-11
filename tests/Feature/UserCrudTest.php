@@ -165,13 +165,13 @@ test('a user with logged actions can be deleted and their logs and member record
     expect(User::find($user->user_id))->toBeNull()
         ->and(User::withTrashed()->find($user->user_id)->deleted_at)->not->toBeNull()
         ->and(Log::where('user_id', $user->user_id)->count())->toBe(1)
-        ->and(Member::find($member->member_id)->user_id)->toBeNull();
+        ->and(Member::find($member->member_id)->user_id)->toBe($user->user_id);
 
     $this->actingAs($admin)->get('/admin/logs')->assertOk()->assertSee(['Applied for loan #1', 'jcruz', 'Deleted account']);
     $this->actingAs($admin)->get('/admin/users')->assertOk()->assertDontSee('jcruz');
 });
 
-test('the username and email of a deleted user can be used again', function () {
+test('a deleted user keeps their username and email so no one else can take them', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $user = User::factory()->create(['username' => 'cashier01', 'email' => 'cashier01@example.com']);
 
@@ -179,14 +179,14 @@ test('the username and email of a deleted user can be used again', function () {
 
     $deleted = User::withTrashed()->find($user->user_id);
 
-    expect($deleted->username)->toBe("cashier01.deleted{$user->user_id}")
-        ->and($deleted->email)->toBe("deleted{$user->user_id}.cashier01@example.com");
+    expect($deleted->username)->toBe('cashier01')
+        ->and($deleted->email)->toBe('cashier01@example.com');
 
     $this->actingAs($admin)
         ->post('/admin/users', newUserInput(['username' => 'cashier01', 'email' => 'cashier01@example.com']))
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors(['username', 'email']);
 
-    expect(User::where('username', 'cashier01')->count())->toBe(1);
+    expect(User::withTrashed()->where('username', 'cashier01')->count())->toBe(1);
 });
 
 test('a deleted user can no longer log in', function () {

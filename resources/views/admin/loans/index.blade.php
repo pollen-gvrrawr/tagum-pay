@@ -52,10 +52,16 @@
                         </p>
                     </div>
 
-                    <a href="{{ route($routePrefix.'.create') }}"
-                       class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                        + Add Loan
-                    </a>
+                    <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                        <a href="{{ route($routePrefix.'.archived') }}"
+                           class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            View Archive
+                        </a>
+                        <a href="{{ route($routePrefix.'.create') }}"
+                           class="shrink-0 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                            + Add Loan
+                        </a>
+                    </div>
                 </div>
 
                 <x-table-filters :loan-types="$loanTypes" date-label="Date applied" range-label="loans applied" :period-range="$periodRange" :search="true" />
@@ -110,7 +116,7 @@
                                         @if ($loan->status == 'pending' || $loan->status == 'rejected')
                                             <form method="POST" action="{{ route($routePrefix.'.destroy', $loan->loan_id) }}"
                                                   data-confirm="Delete loan #{{ $loan->loan_id }}?"
-                                                  data-confirm-text="₱{{ number_format($loan->loan_amount, 2) }} {{ $loan->loan_type_name }} for {{ $loan->borrower_first_name }} {{ $loan->borrower_last_name }}. This cannot be undone."
+                                                  data-confirm-text="₱{{ number_format($loan->loan_amount, 2) }} {{ $loan->loan_type_name }} for {{ $loan->borrower_first_name }} {{ $loan->borrower_last_name }}. It will be moved to the archive, where it can be restored."
                                                   data-confirm-button="Yes, delete"
                                                   data-confirm-type="danger">
                                                 @csrf

@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 
 // Users page, admins only
 class UserController extends Controller
@@ -58,6 +59,30 @@ class UserController extends Controller
         return view('admin.users.index', compact('users', 'search', 'role', 'status', 'sort', 'direction'));
     }
 
+    // same list as cards with profile pictures
+    public function cards(Request $request)
+    {
+        $role = in_array($request->role, ['admin', 'employee', 'member']) ? $request->role : null;
+        $status = in_array($request->acc_status, ['active', 'inactive']) ? $request->acc_status : null;
+
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $users = User::when($search, fn ($query) => $query->where(fn ($query) => $query
+            ->whereRaw('LOWER(first_name) LIKE ?', [$searchWord])
+            ->orWhereRaw('LOWER(last_name) LIKE ?', [$searchWord])
+            ->orWhereRaw("LOWER(first_name || ' ' || last_name) LIKE ?", [$searchWord])
+            ->orWhereRaw('LOWER(username) LIKE ?', [$searchWord])
+            ->orWhereRaw('LOWER(email) LIKE ?', [$searchWord])))
+            ->when($role, fn ($query) => $query->where('role', $role))
+            ->when($status, fn ($query) => $query->where('acc_status', $status))
+            ->orderBy('user_id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('admin.users.cards', compact('users', 'search', 'role', 'status'));
+    }
+
     public function create()
     {
         $user = new User;
@@ -76,6 +101,7 @@ class UserController extends Controller
             'role' => ['required', 'in:admin,employee,member'],
             'acc_status' => ['required', 'in:active,inactive'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'first_name.required' => 'First name is required.',
             'first_name.max' => 'First name must not be more than 255 characters.',
@@ -98,11 +124,19 @@ class UserController extends Controller
             'password.required' => 'Password is required.',
             'password.min' => 'The password must be at least 8 characters.',
             'password.confirmed' => 'The passwords do not match.',
+            'profile_picture.image' => 'The profile picture must be an image.',
+            'profile_picture.mimes' => 'The profile picture must be a JPG or PNG file.',
+            'profile_picture.max' => 'The profile picture must not be bigger than 2MB.',
         ]);
 
         $inputs['password'] = Hash::make($inputs['password']);
         // no email verification needed
         $inputs['email_verified_at'] = now();
+
+        // saved in storage/app/public/profile_pictures
+        if ($request->hasFile('profile_picture')) {
+            $inputs['profile_picture'] = $request->file('profile_picture')->store('profile_pictures', 'public');
+        }
 
         $user = User::create($inputs);
 
@@ -137,6 +171,7 @@ class UserController extends Controller
             'acc_status' => ['required', 'in:active,inactive'],
             // blank keeps the old password
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ], [
             'first_name.required' => 'First name is required.',
             'first_name.max' => 'First name must not be more than 255 characters.',
@@ -159,6 +194,9 @@ class UserController extends Controller
             'password.required' => 'Password is required.',
             'password.min' => 'The password must be at least 8 characters.',
             'password.confirmed' => 'The passwords do not match.',
+            'profile_picture.image' => 'The profile picture must be an image.',
+            'profile_picture.mimes' => 'The profile picture must be a JPG or PNG file.',
+            'profile_picture.max' => 'The profile picture must not be bigger than 2MB.',
         ]);
 
         // admins cannot lock themselves out
@@ -174,7 +212,7 @@ class UserController extends Controller
                 ->withInput();
         }
 
-        if ($inputs['role'] != 'member' && Member::where('user_id', $user->user_id)->exists()) {
+        if ($inputs['role'] != 'member' && Member::withTrashed()->where('user_id', $user->user_id)->exists()) {
             return redirect()->back()
                 ->withErrors(['role' => 'This account is linked to a member, so its role must stay member.'])
                 ->withInput();
@@ -184,6 +222,14 @@ class UserController extends Controller
             $inputs['password'] = Hash::make($inputs['password']);
         } else {
             unset($inputs['password']);
+        }
+
+        // replace the old picture, no new file keeps the old one
+        if ($request->hasFile('profile_picture')) {
+            if ($user->profile_picture) {
+                Storage::disk('public')->delete($user->profile_picture);
+            }
+            $inputs['profile_picture'] = $request->file('profile_picture')->store('profile_pictures', 'public');
         }
 
         $user->update($inputs);
@@ -205,18 +251,9 @@ class UserController extends Controller
                 ->with('error', 'You cannot delete your own account.');
         }
 
-        // unlink the member
-        Member::where('user_id', $user->user_id)->update(['user_id' => null]);
-
         $username = $user->username;
 
-        // free up the username and email
-        $user->update([
-            'username' => $user->username.'.deleted'.$user->user_id,
-            'email' => 'deleted'.$user->user_id.'.'.$user->email,
-        ]);
-
-        // soft delete, logs are kept
+        // soft delete, logs are kept. the username and email stay taken until restored
         $user->delete();
 
         Log::create([
@@ -227,5 +264,42 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index')
             ->with('status', "{$username} was deleted.");
+    }
+
+    // deleted users with search
+    public function archived(Request $request)
+    {
+        $search = trim((string) $request->search);
+        $searchWord = '%'.mb_strtolower($search).'%';
+
+        $users = User::onlyTrashed()
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->whereRaw('LOWER(first_name) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(last_name) LIKE ?', [$searchWord])
+                ->orWhereRaw("LOWER(first_name || ' ' || last_name) LIKE ?", [$searchWord])
+                ->orWhereRaw('LOWER(username) LIKE ?', [$searchWord])
+                ->orWhereRaw('LOWER(email) LIKE ?', [$searchWord])))
+            ->orderBy('deleted_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('admin.users.archived', compact('users', 'search'));
+    }
+
+    public function restore($id)
+    {
+        $user = User::onlyTrashed()->findOrFail($id);
+        $user->restore();
+
+        $username = $user->username;
+
+        Log::create([
+            'user_id' => Auth::user()->user_id,
+            'action' => "Restored user #{$user->user_id} ({$username})",
+            'date' => now(),
+        ]);
+
+        return redirect()->route('admin.users.archived')
+            ->with('status', "{$username} was restored.");
     }
 }
