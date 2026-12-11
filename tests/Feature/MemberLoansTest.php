@@ -253,3 +253,14 @@ test('a member cannot open someone else\'s loan', function () {
 
     $this->actingAs(User::find($member->user_id))->get("/member/loans/{$otherLoan->loan_id}")->assertForbidden();
 });
+
+test('a member paying a fully paid loan is told it cannot be paid', function () {
+    $member = Member::factory()->create();
+    $loan = Loan::factory()->paid()->state(['borrower_id' => $member->member_id])->create();
+
+    $this->actingAs(User::find($member->user_id))
+        ->post("/member/loans/{$loan->loan_id}/payments", ['payment_amount' => '500'])
+        ->assertSessionHasErrors(['payment_amount' => 'This loan cannot be paid right now.']);
+
+    expect(Payment::count())->toBe(0);
+});

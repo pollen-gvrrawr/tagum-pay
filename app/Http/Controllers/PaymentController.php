@@ -167,6 +167,12 @@ class PaymentController extends Controller
                 ->withInput();
         }
 
+        if (strtotime($inputs['payment_date']) < strtotime($loan->date_disbursed)) {
+            return redirect()->back()
+                ->withErrors(['payment_date' => 'The payment date cannot be before the loan was disbursed on '.date('M j, Y', strtotime($loan->date_disbursed)).'.'])
+                ->withInput();
+        }
+
         $paymentAmount = round($inputs['payment_amount'], 2);
 
         if ($paymentAmount > $loan->outstanding_balance) {
@@ -243,6 +249,12 @@ class PaymentController extends Controller
         ]);
 
         $loan = Loan::find($payment->loan_id);
+
+        if ($loan->date_disbursed && strtotime($inputs['payment_date']) < strtotime($loan->date_disbursed)) {
+            return redirect()->back()
+                ->withErrors(['payment_date' => 'The payment date cannot be before the loan was disbursed on '.date('M j, Y', strtotime($loan->date_disbursed)).'.'])
+                ->withInput();
+        }
 
         // max amount, counting the old payment
         $balanceBeforePayment = round($loan->outstanding_balance + $payment->payment_amount, 2);

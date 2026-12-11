@@ -259,6 +259,10 @@ class MemberLoanController extends Controller
             abort(403);
         }
 
+        if (! $loan->canReceivePayment()) {
+            return redirect()->back()->withErrors(['payment_amount' => 'This loan cannot be paid right now.']);
+        }
+
         $inputs = $request->validate([
             'payment_amount' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:'.$loan->outstanding_balance],
         ], [
@@ -268,10 +272,6 @@ class MemberLoanController extends Controller
             'payment_amount.min' => 'The payment must be more than ₱0.',
             'payment_amount.max' => 'You cannot pay more than the remaining balance of ₱'.number_format($loan->outstanding_balance, 2).'.',
         ]);
-
-        if (! $loan->canReceivePayment()) {
-            return redirect()->back()->withErrors(['payment_amount' => 'This loan cannot be paid right now.']);
-        }
 
         $paymentAmount = round($inputs['payment_amount'], 2);
 
