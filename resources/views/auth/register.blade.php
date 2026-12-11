@@ -29,14 +29,14 @@
 
                     <div class="relative">
                         <h2 class="text-3xl xl:text-4xl font-bold leading-tight">
-                            Loans made simple for our cooperative members.
+                            Education loans made simple for our cooperative members.
                         </h2>
                         <p class="mt-4 text-brand-100/90 leading-relaxed">
-                            Apply for a loan, track its approval, and see every payment you've made, all in one place.
+                            Borrow for tuition, school fees, supplies or board exam review, then track your approval and payments in one place.
                         </p>
 
                         <ul class="mt-8 space-y-3 text-sm">
-                            @foreach (['Apply for a loan online in minutes', 'See your loan status as soon as it changes', 'Keep a full history of your payments'] as $point)
+                            @foreach (['Apply for a school loan online in minutes', 'Get an email when your loan status changes', 'See your monthly payment schedule and history'] as $point)
                                 <li class="flex items-start gap-3">
                                     <svg class="mt-0.5 size-5 shrink-0 text-gold-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                         <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
