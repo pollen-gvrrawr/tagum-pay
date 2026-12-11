@@ -209,7 +209,7 @@ test('the payment schedule splits the total into equal monthly payments', functi
         ->and(round(array_sum(array_column($schedule, 'principal')), 2))->toBe(10000.0);
 });
 
-test('the payment schedule marks months as paid, partly paid, overdue or upcoming', function () {
+test('the payment schedule marks months as paid, overdue or upcoming', function () {
     $member = Member::factory()->create();
     $disbursed = today()->subMonthsNoOverflow(3)->subDay()->toDateString();
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])
@@ -222,9 +222,9 @@ test('the payment schedule marks months as paid, partly paid, overdue or upcomin
 
     $schedule = $response->viewData('schedule');
 
-    // 1,275 paid covers month 1 (875) and 400 of month 2
+    // 1,275 paid covers month 1 (875) and 400 of month 2, which is already late
     expect($schedule[0]['status'])->toBe('paid')
-        ->and($schedule[1]['status'])->toBe('partly paid')
+        ->and($schedule[1]['status'])->toBe('overdue')
         ->and($schedule[1]['amount_left'])->toBe(475.0)
         ->and($schedule[2]['status'])->toBe('overdue')
         ->and($schedule[3]['status'])->toBe('upcoming')
@@ -263,4 +263,20 @@ test('a member paying a fully paid loan is told it cannot be paid', function () 
         ->assertSessionHasErrors(['payment_amount' => 'This loan cannot be paid right now.']);
 
     expect(Payment::count())->toBe(0);
+});
+
+test('a month that is partly paid but not yet due is marked partly paid', function () {
+    $member = Member::factory()->create();
+    $disbursed = today()->subDays(10)->toDateString();
+    $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])
+        ->create(['loan_amount' => 10000, 'loan_term' => 12, 'date_disbursed' => $disbursed, 'outstanding_balance' => 10100]);
+    Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 400]);
+
+    $response = $this->actingAs(User::find($member->user_id))->get("/member/loans/{$loan->loan_id}")->assertOk();
+
+    $schedule = $response->viewData('schedule');
+
+    expect($schedule[0]['status'])->toBe('partly paid')
+        ->and($schedule[0]['amount_left'])->toBe(475.0)
+        ->and($schedule[1]['status'])->toBe('upcoming');
 });

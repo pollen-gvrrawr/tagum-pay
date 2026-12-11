@@ -25,7 +25,7 @@ class CreateNewUser implements CreatesNewUsers
             'first_name' => ['required', 'string', 'max:255'],
             'middle_name' => ['nullable', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', 'unique:users,username'],
+            'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'contact_no' => ['required', 'string', 'regex:/^(09|\+639)\d{9}$/'],
             'house_no' => ['required', 'string', 'max:50'],
@@ -38,7 +38,7 @@ class CreateNewUser implements CreatesNewUsers
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ], [
             'contact_no.regex' => __('The contact number must be a valid PH mobile number, e.g. 09171234567 or +639171234567.'),
-            'username.alpha_dash' => __('The username can only have letters, numbers, dashes, and underscores.'),
+            'username.regex' => __('The username can only have letters, numbers, dots, dashes, and underscores.'),
             'zip_code.digits' => __('ZIP code must be 4 digits.'),
         ], [
             'contact_no' => __('contact number'),

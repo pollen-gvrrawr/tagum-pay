@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\PaymentReceivedMail;
 use App\Models\Loan;
 use App\Models\LoanType;
 use App\Models\Log;
 use App\Models\Payment;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 
 class PaymentController extends Controller
 {
@@ -206,13 +209,35 @@ class PaymentController extends Controller
             'date' => now(),
         ]);
 
+        // borrower's first name and email for the receipt
+        $borrower = Loan::join('members', 'members.member_id', '=', 'loans.borrower_id')
+            ->join('users', 'users.user_id', '=', 'members.user_id')
+            ->join('loan_types', 'loan_types.loan_type_id', '=', 'loans.loan_type_id')
+            ->select('members.first_name', 'users.email', 'loan_types.loan_type_name')
+            ->where('loans.loan_id', $loan->loan_id)
+            ->whereNull('members.deleted_at')
+            ->whereNull('users.deleted_at')
+            ->first();
+
+        // members added without a login account have no email
+        $emailError = null;
+        if ($borrower) {
+            try {
+                Mail::to($borrower->email)->send(new PaymentReceivedMail($borrower, $loan, $payment));
+            } catch (Exception $e) {
+                $emailError = 'The payment receipt could not be emailed to the member.';
+            }
+        }
+
         if ($status == 'paid') {
             return redirect()->route(Auth::user()->role.'.payments.index')
-                ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} is now fully paid.");
+                ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} is now fully paid.")
+                ->with('error', $emailError);
         }
 
         return redirect()->route(Auth::user()->role.'.payments.index')
-            ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} has ₱".number_format($remainingBalance, 2).' left to pay.');
+            ->with('status', "Payment #{$payment->payment_id} was recorded. Loan #{$loan->loan_id} has ₱".number_format($remainingBalance, 2).' left to pay.')
+            ->with('error', $emailError);
     }
 
     // edit payment form

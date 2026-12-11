@@ -48,3 +48,35 @@ test('profile username must be unique', function () {
         ->call('updateProfileInformation')
         ->assertHasErrors(['username']);
 });
+
+test('users with a dot in their username can save their profile', function () {
+    $this->actingAs($user = User::factory()->create(['username' => 'ong.jeremiah']));
+
+    Livewire::test(UpdateProfileInformationForm::class)
+        ->set('state', [
+            'first_name' => $user->first_name,
+            'last_name' => $user->last_name,
+            'username' => 'ong.jeremiah',
+            'email' => 'new.email@example.com',
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    expect($user->fresh())
+        ->username->toEqual('ong.jeremiah')
+        ->email->toEqual('new.email@example.com');
+});
+
+test('profile username cannot have spaces or symbols', function (string $username) {
+    $this->actingAs($user = User::factory()->create());
+
+    Livewire::test(UpdateProfileInformationForm::class)
+        ->set('state', [
+            'first_name' => $user->first_name,
+            'last_name' => $user->last_name,
+            'username' => $username,
+            'email' => $user->email,
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasErrors(['username' => 'regex']);
+})->with(['maria clara', 'maria@clara']);
