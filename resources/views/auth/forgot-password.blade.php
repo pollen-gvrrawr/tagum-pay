@@ -17,6 +17,12 @@
     </head>
     <body class="bg-gray-50">
         <div class="font-sans text-gray-900 antialiased">
+            {{-- back button for phones without one --}}
+            <a href="{{ route('login') }}" class="absolute start-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 sm:start-6 sm:top-6">
+                <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" /></svg>
+                {{ __('Back to login') }}
+            </a>
+
             <x-authentication-card>
                 <x-slot name="logo">
                     <x-authentication-card-logo />

@@ -175,7 +175,6 @@
                                                      required
                                                      maxlength="255"
                                                      autocomplete="address-level2"
-                                                     placeholder="Tagum City"
                                                      aria-invalid="{{ $errors->has('city') ? 'true' : 'false' }}" />
                                             <x-input-error for="city" class="mt-1.5" />
                                         </div>
@@ -189,7 +188,6 @@
                                                      required
                                                      maxlength="255"
                                                      autocomplete="address-level1"
-                                                     placeholder="Davao del Norte"
                                                      aria-invalid="{{ $errors->has('province') ? 'true' : 'false' }}" />
                                             <x-input-error for="province" class="mt-1.5" />
                                         </div>
