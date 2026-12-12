@@ -17,7 +17,7 @@
         <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white">
             {{-- title, count, and search --}}
             <div class="space-y-4 border-b border-gray-200 px-6 py-4">
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <h2 class="text-base font-semibold text-gray-900">Archived Users</h2>
                         <p class="mt-0.5 text-sm text-gray-500">
@@ -26,7 +26,7 @@
                     </div>
 
                     <a href="{{ route($routePrefix.'.index') }}"
-                       class="shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                       class="whitespace-nowrap text-center sm:shrink-0 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
                         &larr; Back to Users
                     </a>
                 </div>

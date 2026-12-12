@@ -105,14 +105,14 @@
                     <div class="sm:col-span-3">
                         <x-label for="city" value="City / Municipality" required />
                         <x-input id="city" name="city" type="text" :value="old('city', $member->city)"
-                                 class="mt-1.5 block w-full" required maxlength="255" placeholder="Tagum City"
+                                 class="mt-1.5 block w-full" required maxlength="255"
                                  aria-invalid="{{ $errors->has('city') ? 'true' : 'false' }}" />
                         <x-input-error for="city" class="mt-1.5" />
                     </div>
                     <div class="sm:col-span-4">
                         <x-label for="province" value="Province" required />
                         <x-input id="province" name="province" type="text" :value="old('province', $member->province)"
-                                 class="mt-1.5 block w-full" required maxlength="255" placeholder="Davao del Norte"
+                                 class="mt-1.5 block w-full" required maxlength="255"
                                  aria-invalid="{{ $errors->has('province') ? 'true' : 'false' }}" />
                         <x-input-error for="province" class="mt-1.5" />
                     </div>
