@@ -22,8 +22,8 @@ function validRegistrationData(array $overrides = []): array
         'zip_code' => '8100',
         'username' => 'juandc',
         'email' => 'juan@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Password123',
+        'password_confirmation' => 'Password123',
         'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
     ], $overrides);
 }
@@ -101,8 +101,11 @@ test('registration rejects invalid input', function (array $overrides, string $i
     'missing province' => [['province' => ''], 'province'],
     'zip code not 4 digits' => [['zip_code' => '81000'], 'zip_code'],
     'zip code with letters' => [['zip_code' => '81a0'], 'zip_code'],
+    'name with numbers' => [['first_name' => 'Juan123'], 'first_name'],
     'username with spaces' => [['username' => 'juan dc'], 'username'],
     'invalid email' => [['email' => 'not-an-email'], 'email'],
+    'password without an uppercase letter' => [['password' => 'password1', 'password_confirmation' => 'password1'], 'password'],
+    'password without a number' => [['password' => 'Password', 'password_confirmation' => 'Password'], 'password'],
     'password mismatch' => [['password_confirmation' => 'different'], 'password'],
 ])->skip(function () {
     return ! Features::enabled(Features::registration());
@@ -126,3 +129,9 @@ test('username and email must be unique', function (string $field) {
 })->with(['username', 'email'])->skip(function () {
     return ! Features::enabled(Features::registration());
 }, 'Registration support is not enabled.');
+
+test('a username with a dot can be registered', function () {
+    $this->post('/register', validRegistrationData(['username' => 'juan.dc']))->assertSessionHasNoErrors();
+
+    expect(User::where('username', 'juan.dc')->exists())->toBeTrue();
+});

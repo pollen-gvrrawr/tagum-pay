@@ -48,3 +48,19 @@ test('profile username must be unique', function () {
         ->call('updateProfileInformation')
         ->assertHasErrors(['username']);
 });
+
+test('a profile with a dot in the username or a 3 letter username can be saved', function (string $username) {
+    $this->actingAs($user = User::factory()->create(['username' => $username]));
+
+    Livewire::test(UpdateProfileInformationForm::class)
+        ->set('state', [
+            'first_name' => 'Jeremiah',
+            'last_name' => 'Ong',
+            'username' => $username,
+            'email' => $user->email,
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    expect($user->fresh()->first_name)->toBe('Jeremiah');
+})->with(['ong.jeremiah', 'ong']);

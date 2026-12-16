@@ -27,6 +27,7 @@ class UpdateUserPassword implements UpdatesUserPasswords
             'password' => $this->passwordRules(),
         ], [
             'current_password.current_password' => __('The provided password does not match your current password.'),
+            'password.regex' => 'The password must have at least one uppercase letter and one number.',
         ])->validateWithBag('updatePassword');
 
         $user->forceFill([

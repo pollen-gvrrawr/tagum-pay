@@ -87,6 +87,7 @@ test('a payment is validated and nothing is saved when it is wrong', function (a
     'more than the balance' => [['payment_amount' => '1000.01'], 'payment_amount'],
     'no date' => [['payment_date' => ''], 'payment_date'],
     'future date' => [['payment_date' => today()->addDay()->toDateString()], 'payment_date'],
+    'date before the loan was released' => [['payment_date' => today()->subDay()->toDateString()], 'payment_date'],
 ]);
 
 test('loans that are not approved or have nothing owed cannot receive payments', function (string $state) {
@@ -103,7 +104,7 @@ test('loans that are not approved or have nothing owed cannot receive payments',
 test('staff can edit a payment and the loan balance is fixed to match', function (string $role) {
     $staff = User::factory()->create(['role' => $role]);
     // the loan started at 10,000 and a 4,000 payment brought it down to 6,000
-    $loan = Loan::factory()->approved()->create(['outstanding_balance' => 6000]);
+    $loan = Loan::factory()->approved()->create(['outstanding_balance' => 6000, 'date_disbursed' => today()->subDays(5)->toDateString()]);
     $payment = Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 4000]);
 
     $this->actingAs($staff)->get("/{$role}/payments/{$payment->payment_id}/edit")->assertOk()
@@ -138,6 +139,19 @@ test('editing a payment up to the whole balance marks the loan as paid, and lowe
     $this->actingAs($admin)->put("/admin/payments/{$payment->payment_id}", ['payment_amount' => '9000', 'payment_date' => $date]);
     $loan->refresh();
     expect($loan->status)->toBe('approved')->and((float) $loan->outstanding_balance)->toBe(1000.0);
+});
+
+test('a payment cannot be edited to a date before the loan was released', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $loan = Loan::factory()->approved()->create(['outstanding_balance' => 6000]);
+    $payment = Payment::factory()->create(['loan_id' => $loan->loan_id, 'payment_amount' => 4000]);
+
+    $this->actingAs($admin)
+        ->put("/admin/payments/{$payment->payment_id}", ['payment_amount' => '2500', 'payment_date' => today()->subDay()->toDateString()])
+        ->assertSessionHasErrors('payment_date');
+
+    expect((float) $payment->fresh()->payment_amount)->toBe(4000.0)
+        ->and((float) $loan->fresh()->outstanding_balance)->toBe(6000.0);
 });
 
 test('a payment cannot be edited to more than the loan balance before it', function () {

@@ -15,8 +15,8 @@ function newUserInput(array $overrides = []): array
         'email' => 'lorna@example.com',
         'role' => 'employee',
         'acc_status' => 'active',
-        'password' => 'secret-pass',
-        'password_confirmation' => 'secret-pass',
+        'password' => 'SecretPass1',
+        'password_confirmation' => 'SecretPass1',
     ], $overrides);
 }
 
@@ -47,7 +47,7 @@ test('an admin can add a user who can log in right away', function () {
     $user = User::where('username', 'cashier01')->first();
     expect($user->role)->toBe('employee')
         ->and($user->email_verified_at)->not->toBeNull()
-        ->and(Hash::check('secret-pass', $user->password))->toBeTrue();
+        ->and(Hash::check('SecretPass1', $user->password))->toBeTrue();
     expect(Log::where('user_id', $admin->user_id)->where('action', "Added user #{$user->user_id} (cashier01)")->exists())->toBeTrue();
 });
 
@@ -70,7 +70,10 @@ test('a user is validated and nothing is saved when it is wrong', function (arra
     'unknown role' => [['role' => 'manager'], 'role'],
     'unknown status' => [['acc_status' => 'banned'], 'acc_status'],
     'no password' => [['password' => '', 'password_confirmation' => ''], 'password'],
+    'name with numbers' => [['first_name' => 'Juan123'], 'first_name'],
     'short password' => [['password' => 'short', 'password_confirmation' => 'short'], 'password'],
+    'password without an uppercase letter' => [['password' => 'password1', 'password_confirmation' => 'password1'], 'password'],
+    'password without a number' => [['password' => 'Password', 'password_confirmation' => 'Password'], 'password'],
     'passwords do not match' => [['password_confirmation' => 'other-pass'], 'password'],
 ]);
 
@@ -98,10 +101,10 @@ test('an admin can change a user password', function () {
     $user = User::factory()->create(['role' => 'employee']);
 
     $this->actingAs($admin)
-        ->put("/admin/users/{$user->user_id}", newUserInput(['username' => $user->username, 'email' => $user->email, 'password' => 'brand-new-pass', 'password_confirmation' => 'brand-new-pass']))
+        ->put("/admin/users/{$user->user_id}", newUserInput(['username' => $user->username, 'email' => $user->email, 'password' => 'BrandNewPass1', 'password_confirmation' => 'BrandNewPass1']))
         ->assertSessionHasNoErrors();
 
-    expect(Hash::check('brand-new-pass', $user->fresh()->password))->toBeTrue();
+    expect(Hash::check('BrandNewPass1', $user->fresh()->password))->toBeTrue();
 });
 
 test('admins cannot change their own role or make themselves inactive', function (array $input, string $field) {

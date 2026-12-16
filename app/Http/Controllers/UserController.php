@@ -68,20 +68,23 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $inputs = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:admin,employee,member'],
             'acc_status' => ['required', 'in:active,inactive'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'confirmed'],
         ], [
             'first_name.required' => 'First name is required.',
             'first_name.max' => 'First name must not be more than 255 characters.',
+            'first_name.regex' => 'First name can only have letters, spaces, dots, apostrophes, and dashes.',
             'middle_name.max' => 'Middle name must not be more than 255 characters.',
+            'middle_name.regex' => 'Middle name can only have letters, spaces, dots, apostrophes, and dashes.',
             'last_name.required' => 'Last name is required.',
             'last_name.max' => 'Last name must not be more than 255 characters.',
+            'last_name.regex' => 'Last name can only have letters, spaces, dots, apostrophes, and dashes.',
             'username.required' => 'Username is required.',
             'username.min' => 'The username must be at least 3 characters.',
             'username.max' => 'The username must not be more than 50 characters.',
@@ -97,6 +100,7 @@ class UserController extends Controller
             'acc_status.in' => 'Please choose an account status from the list.',
             'password.required' => 'Password is required.',
             'password.min' => 'The password must be at least 8 characters.',
+            'password.regex' => 'The password must have at least one uppercase letter and one number.',
             'password.confirmed' => 'The passwords do not match.',
         ]);
 
@@ -127,22 +131,25 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $inputs = $request->validate([
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
             // must be unique
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username,'.$user->user_id.',user_id'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$user->user_id.',user_id'],
             'role' => ['required', 'in:admin,employee,member'],
             'acc_status' => ['required', 'in:active,inactive'],
             // blank keeps the old password
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+            'password' => ['nullable', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'confirmed'],
         ], [
             'first_name.required' => 'First name is required.',
             'first_name.max' => 'First name must not be more than 255 characters.',
+            'first_name.regex' => 'First name can only have letters, spaces, dots, apostrophes, and dashes.',
             'middle_name.max' => 'Middle name must not be more than 255 characters.',
+            'middle_name.regex' => 'Middle name can only have letters, spaces, dots, apostrophes, and dashes.',
             'last_name.required' => 'Last name is required.',
             'last_name.max' => 'Last name must not be more than 255 characters.',
+            'last_name.regex' => 'Last name can only have letters, spaces, dots, apostrophes, and dashes.',
             'username.required' => 'Username is required.',
             'username.min' => 'The username must be at least 3 characters.',
             'username.max' => 'The username must not be more than 50 characters.',
@@ -158,6 +165,7 @@ class UserController extends Controller
             'acc_status.in' => 'Please choose an account status from the list.',
             'password.required' => 'Password is required.',
             'password.min' => 'The password must be at least 8 characters.',
+            'password.regex' => 'The password must have at least one uppercase letter and one number.',
             'password.confirmed' => 'The passwords do not match.',
         ]);
 
