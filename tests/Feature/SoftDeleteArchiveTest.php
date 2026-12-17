@@ -151,15 +151,15 @@ test('members cannot open the archive or restore records', function () {
     $loanType = LoanType::factory()->create();
     $loanType->delete();
 
-    $this->actingAs($member)->get('/admin/loan-types/archived')->assertForbidden();
-    $this->actingAs($member)->post("/admin/loan-types/{$loanType->loan_type_id}/restore")->assertForbidden();
+    $this->actingAs($member)->get('/admin/loan-types/archived')->assertNotFound();
+    $this->actingAs($member)->post("/admin/loan-types/{$loanType->loan_type_id}/restore")->assertNotFound();
     $this->assertSoftDeleted($loanType);
 });
 
 test('employees cannot open the users archive', function () {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get('/admin/users/archived')->assertForbidden();
+    $this->actingAs($employee)->get('/admin/users/archived')->assertNotFound();
 });
 
 test('a restored member is still linked to their login account', function () {

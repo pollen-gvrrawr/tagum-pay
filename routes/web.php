@@ -81,3 +81,7 @@ Route::middleware([
         Route::post('/loans/{loan}/payments', [MemberLoanController::class, 'pay'])->name('loans.payments.store');
     });
 });
+
+Route::fallback(function () {
+    return response()->view('fallback', [], 404);
+});

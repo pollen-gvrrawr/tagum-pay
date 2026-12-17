@@ -255,11 +255,11 @@ test('loans and payments pages show 10 rows per page and keep the status filter'
 test('members cannot open the staff loans and payments pages', function (string $path) {
     $member = User::factory()->create(['role' => 'member']);
 
-    $this->actingAs($member)->get($path)->assertForbidden();
+    $this->actingAs($member)->get($path)->assertNotFound();
 })->with(['/admin/loans', '/admin/payments', '/employee/loans', '/employee/payments']);
 
 test('employees cannot open the admin loans and payments pages', function (string $path) {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get($path)->assertForbidden();
+    $this->actingAs($employee)->get($path)->assertNotFound();
 })->with(['/admin/loans', '/admin/payments']);

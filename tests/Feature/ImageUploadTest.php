@@ -94,7 +94,7 @@ test('the users card view shows each user with the same filters', function () {
 test('only admins can open the users card view', function () {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get('/admin/users/cards')->assertForbidden();
+    $this->actingAs($employee)->get('/admin/users/cards')->assertNotFound();
 });
 
 test('a member must upload a receipt when paying', function () {

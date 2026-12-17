@@ -141,7 +141,7 @@ test('a member cannot pay someone else\'s loan', function () {
 
     $this->actingAs(User::find($member->user_id))
         ->post("/member/loans/{$otherLoan->loan_id}/payments", ['payment_amount' => '500', 'receipt' => fakeReceipt()])
-        ->assertForbidden();
+        ->assertNotFound();
 
     expect(Payment::count())->toBe(0);
 });
@@ -251,7 +251,7 @@ test('a member cannot open someone else\'s loan', function () {
     $member = Member::factory()->create();
     $otherLoan = Loan::factory()->create();
 
-    $this->actingAs(User::find($member->user_id))->get("/member/loans/{$otherLoan->loan_id}")->assertForbidden();
+    $this->actingAs(User::find($member->user_id))->get("/member/loans/{$otherLoan->loan_id}")->assertNotFound();
 });
 
 test('a member paying a fully paid loan is told it cannot be paid', function () {

@@ -150,7 +150,7 @@ test('members cannot send reminders', function () {
     $member = Member::factory()->create();
     $loan = Loan::factory()->approved()->state(['borrower_id' => $member->member_id])->create();
 
-    $this->actingAs(User::find($member->user_id))->post("/employee/loans/{$loan->loan_id}/remind")->assertForbidden();
+    $this->actingAs(User::find($member->user_id))->post("/employee/loans/{$loan->loan_id}/remind")->assertNotFound();
 
     Mail::assertNothingSent();
 });

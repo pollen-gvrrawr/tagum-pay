@@ -141,5 +141,5 @@ test('the logs search and dates stay in the page links', function () {
 test('employees cannot open the logs page', function () {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get('/admin/logs?search=payment')->assertForbidden();
+    $this->actingAs($employee)->get('/admin/logs?search=payment')->assertNotFound();
 });

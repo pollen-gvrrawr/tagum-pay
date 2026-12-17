@@ -210,8 +210,8 @@ test('admins and members cannot use the employee loan actions', function (string
     $user = User::factory()->create(['role' => $role]);
     $loan = Loan::factory()->create();
 
-    $this->actingAs($user)->get('/employee/loans/create')->assertForbidden();
-    $this->actingAs($user)->post("/employee/loans/{$loan->loan_id}/approve")->assertForbidden();
+    $this->actingAs($user)->get('/employee/loans/create')->assertNotFound();
+    $this->actingAs($user)->post("/employee/loans/{$loan->loan_id}/approve")->assertNotFound();
 
     expect($loan->refresh()->status)->toBe('pending');
 })->with(['admin', 'member']);
@@ -250,7 +250,7 @@ test('admins can add, edit, approve, disburse, and delete loans like employees',
 test('employees cannot open the users and logs pages', function (string $path) {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get($path)->assertForbidden();
+    $this->actingAs($employee)->get($path)->assertNotFound();
 })->with(['/admin/users', '/admin/logs']);
 
 test('a loan whose borrower was deleted still shows the borrower name', function () {

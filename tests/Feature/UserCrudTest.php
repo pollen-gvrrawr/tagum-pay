@@ -202,9 +202,9 @@ test('employees cannot manage users', function () {
     $employee = User::factory()->create(['role' => 'employee']);
     $user = User::factory()->create();
 
-    $this->actingAs($employee)->get('/admin/users/create')->assertForbidden();
-    $this->actingAs($employee)->post('/admin/users', newUserInput())->assertForbidden();
-    $this->actingAs($employee)->delete("/admin/users/{$user->user_id}")->assertForbidden();
+    $this->actingAs($employee)->get('/admin/users/create')->assertNotFound();
+    $this->actingAs($employee)->post('/admin/users', newUserInput())->assertNotFound();
+    $this->actingAs($employee)->delete("/admin/users/{$user->user_id}")->assertNotFound();
 
     expect(User::count())->toBe(2);
 });
