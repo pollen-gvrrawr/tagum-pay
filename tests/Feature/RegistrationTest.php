@@ -121,10 +121,11 @@ test('usernames can have dots, like the staff accounts', function () {
     return ! Features::enabled(Features::registration());
 }, 'Registration support is not enabled.');
 
-test('accepts contact numbers in +63 format', function () {
-    $this->post('/register', validRegistrationData(['contact_no' => '+639171234567']));
+test('rejects contact numbers in +63 format', function () {
+    $this->post('/register', validRegistrationData(['contact_no' => '+639171234567']))
+        ->assertSessionHasErrors(['contact_no' => 'The contact number must be an 11-digit PH mobile number starting with 09, e.g. 09171234567.']);
 
-    $this->assertAuthenticated();
+    $this->assertGuest();
 })->skip(function () {
     return ! Features::enabled(Features::registration());
 }, 'Registration support is not enabled.');
