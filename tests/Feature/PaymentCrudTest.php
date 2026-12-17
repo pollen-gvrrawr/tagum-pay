@@ -86,7 +86,7 @@ test('a payment is validated and nothing is saved when it is wrong', function (a
     'three decimal places' => [['payment_amount' => '10.555'], 'payment_amount'],
     'more than the balance' => [['payment_amount' => '1000.01'], 'payment_amount'],
     'no date' => [['payment_date' => ''], 'payment_date'],
-    'future date' => [['payment_date' => today()->addDay()->toDateString()], 'payment_date'],
+    'future date' => [fn () => ['payment_date' => today()->addDay()->toDateString()], 'payment_date'],
 ]);
 
 test('loans that are not approved or have nothing owed cannot receive payments', function (string $state) {
