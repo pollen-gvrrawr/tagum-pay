@@ -22,9 +22,9 @@ class CreateNewUser implements CreatesNewUsers
     public function create(array $input): User
     {
         Validator::make($input, [
-            'first_name' => ['required', 'string', 'max:255'],
-            'middle_name' => ['nullable', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
+            'first_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
+            'last_name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:users,username'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'contact_no' => ['required', 'string', 'regex:/^(09|\+639)\d{9}$/'],
@@ -37,9 +37,13 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
             'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature() ? ['accepted', 'required'] : '',
         ], [
+            'first_name.regex' => 'First name can only have letters, spaces, dots, apostrophes, and dashes.',
+            'middle_name.regex' => 'Middle name can only have letters, spaces, dots, apostrophes, and dashes.',
+            'last_name.regex' => 'Last name can only have letters, spaces, dots, apostrophes, and dashes.',
             'contact_no.regex' => __('The contact number must be a valid PH mobile number, e.g. 09171234567 or +639171234567.'),
             'username.regex' => __('The username can only have letters, numbers, dots, dashes, and underscores.'),
             'zip_code.digits' => __('ZIP code must be 4 digits.'),
+            'password.regex' => 'The password must have at least one uppercase letter and one number.',
         ], [
             'contact_no' => __('contact number'),
             'house_no' => __('house number'),

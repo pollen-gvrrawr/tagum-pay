@@ -23,8 +23,8 @@ test('new members must verify their email before seeing the dashboard', function
         'zip_code' => '8100',
         'username' => 'juandc',
         'email' => 'juan@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'Password123',
+        'password_confirmation' => 'Password123',
     ]);
 
     $user = User::where('username', 'juandc')->firstOrFail();

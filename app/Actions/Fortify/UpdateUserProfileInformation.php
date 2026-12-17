@@ -24,11 +24,11 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             }
         }
 
-        $name = ['required', 'string', 'max:100', 'regex:/^[\pL\s.\'-]+$/u'];
+        $name = ['required', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'];
 
         Validator::make($input, [
             'first_name' => $name,
-            'middle_name' => ['nullable', 'string', 'max:100', 'regex:/^[\pL\s.\'-]+$/u'],
+            'middle_name' => ['nullable', 'string', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
             'last_name' => $name,
             'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/',
                 Rule::unique('users', 'username')->ignore($user->user_id, 'user_id')],
