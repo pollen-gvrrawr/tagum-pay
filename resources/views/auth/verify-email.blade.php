@@ -58,7 +58,7 @@
                         >
                             {{ __('Edit Profile') }}</a>
 
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" class="flex">
                             @csrf
 
                             <button type="submit" class="whitespace-nowrap underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-500">
