@@ -211,14 +211,14 @@ test('payment columns can be sorted, newest payment first by default', function 
         ->and($amounts('?sort=payment_amount&direction=desc'))->toBe([300, 200, 100]);
 });
 
-test('an unknown sort column falls back to the default order', function () {
+test('an unknown sort column falls back to newest loans first', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     $first = Loan::factory()->create();
     $second = Loan::factory()->create();
 
     $loans = $this->actingAs($admin)->get('/admin/loans?sort=password&direction=sideways')->assertOk()->viewData('loans');
 
-    expect($loans->pluck('loan_id')->all())->toBe([$first->loan_id, $second->loan_id]);
+    expect($loans->pluck('loan_id')->all())->toBe([$second->loan_id, $first->loan_id]);
 });
 
 test('column headers link to the opposite sort direction and keep the filters', function () {
@@ -243,9 +243,9 @@ test('loans and payments pages show 10 rows per page and keep the status filter'
     $loans = Loan::factory()->approved()->count(11)->sequence(fn ($sequence) => ['loan_amount' => 1000 + $sequence->index + 1])->create();
 
     $this->actingAs($admin)->get('/admin/loans?status=approved')->assertOk()
-        ->assertSee('₱1,010.00')->assertDontSee('₱1,011.00')
+        ->assertSee('₱1,011.00')->assertDontSee('₱1,001.00')
         ->assertSee('status=approved&amp;page=2', false);
-    $this->actingAs($admin)->get('/admin/loans?status=approved&page=2')->assertOk()->assertSee('₱1,011.00');
+    $this->actingAs($admin)->get('/admin/loans?status=approved&page=2')->assertOk()->assertSee('₱1,001.00');
 
     Payment::factory()->count(11)->state(['loan_id' => $loans->first()->loan_id])->sequence(fn ($sequence) => ['payment_amount' => 100 + $sequence->index + 1])->create();
 

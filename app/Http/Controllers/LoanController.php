@@ -43,7 +43,7 @@ class LoanController extends Controller
         $searchWord = '%'.mb_strtolower($search).'%';
 
         $sort = array_key_exists((string) $request->sort, self::SORTABLE_COLUMNS) ? $request->sort : 'loan_id';
-        $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'asc';
+        $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'desc';
 
         // chosen date, today by default
         $date = today();
