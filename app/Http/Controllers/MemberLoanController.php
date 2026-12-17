@@ -73,7 +73,6 @@ class MemberLoanController extends Controller
                 $query->orderBy($column, $direction);
             }
 
-            // separate page numbers for each table, and keep filters when changing pages
             $loans = $query->orderBy('loans.loan_id', $direction)->paginate(10, ['*'], 'loans_page')->withQueryString();
 
             $payments = Payment::join('loans', 'loans.loan_id', '=', 'payments.loan_id')
@@ -95,8 +94,9 @@ class MemberLoanController extends Controller
         // members can only see their own loans
         $member = Member::where('user_id', Auth::user()->user_id)->first();
 
+        // same as a missing loan, so other members' loan numbers stay hidden
         if ($member == null || $loan->borrower_id != $member->member_id) {
-            abort(403);
+            abort(404);
         }
 
         // get the loan type name
@@ -263,8 +263,9 @@ class MemberLoanController extends Controller
         // members can only pay their own loans
         $member = Member::where('user_id', Auth::user()->user_id)->first();
 
+        // same as a missing loan, so other members' loan numbers stay hidden
         if ($member == null || $loan->borrower_id != $member->member_id) {
-            abort(403);
+            abort(404);
         }
 
         if (! $loan->canReceivePayment()) {

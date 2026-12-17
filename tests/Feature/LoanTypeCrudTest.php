@@ -141,9 +141,9 @@ test('members cannot change loan types', function () {
     $member = User::factory()->create(['role' => 'member']);
     $loanType = LoanType::factory()->create();
 
-    $this->actingAs($member)->get('/employee/loan-types/create')->assertForbidden();
-    $this->actingAs($member)->post('/admin/loan-types', ['loan_type_name' => 'Gadget Loan'])->assertForbidden();
-    $this->actingAs($member)->delete("/admin/loan-types/{$loanType->loan_type_id}")->assertForbidden();
+    $this->actingAs($member)->get('/employee/loan-types/create')->assertNotFound();
+    $this->actingAs($member)->post('/admin/loan-types', ['loan_type_name' => 'Gadget Loan'])->assertNotFound();
+    $this->actingAs($member)->delete("/admin/loan-types/{$loanType->loan_type_id}")->assertNotFound();
 
     expect(LoanType::count())->toBe(1);
 });

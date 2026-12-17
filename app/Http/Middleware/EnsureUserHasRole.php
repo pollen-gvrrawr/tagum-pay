@@ -19,7 +19,8 @@ class EnsureUserHasRole
         $user = $request->user();
 
         if ($user === null || ! $user->hasRole(...$roles)) {
-            abort(403, 'You do not have access to this page.');
+            // same as a missing page, so it does not reveal that the page exists
+            abort(404);
         }
 
         // log out accounts made inactive while logged in

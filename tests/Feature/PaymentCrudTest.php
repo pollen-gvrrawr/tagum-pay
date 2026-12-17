@@ -177,7 +177,7 @@ test('members cannot manage payments', function (string $method, string $path) {
 
     $this->actingAs($member)
         ->call($method, str_replace('{id}', $payment->payment_id, $path))
-        ->assertForbidden();
+        ->assertNotFound();
 
     expect(Payment::count())->toBe(1);
 })->with([
@@ -193,8 +193,8 @@ test('employees cannot use the admin payment pages', function () {
     $employee = User::factory()->create(['role' => 'employee']);
     $payment = Payment::factory()->create();
 
-    $this->actingAs($employee)->get('/admin/payments/create')->assertForbidden();
-    $this->actingAs($employee)->delete("/admin/payments/{$payment->payment_id}")->assertForbidden();
+    $this->actingAs($employee)->get('/admin/payments/create')->assertNotFound();
+    $this->actingAs($employee)->delete("/admin/payments/{$payment->payment_id}")->assertNotFound();
 
     expect(Payment::count())->toBe(1);
 });

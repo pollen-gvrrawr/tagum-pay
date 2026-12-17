@@ -32,7 +32,7 @@ test('each role can open its own pages', function (string $role, array $paths) {
 test('users cannot open pages for another role', function (string $role, string $path) {
     $user = User::factory()->create(['role' => $role]);
 
-    $this->actingAs($user)->get($path)->assertForbidden();
+    $this->actingAs($user)->get($path)->assertNotFound();
 })->with([
     'employee on admin users' => ['employee', '/admin/users'],
     'employee on admin logs' => ['employee', '/admin/logs'],

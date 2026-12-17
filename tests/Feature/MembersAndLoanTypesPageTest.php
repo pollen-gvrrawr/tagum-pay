@@ -111,13 +111,13 @@ test('employees see the same members and loan types tables', function () {
 test('members cannot open the members and loan types pages', function (string $path) {
     $member = User::factory()->create(['role' => 'member']);
 
-    $this->actingAs($member)->get($path)->assertForbidden();
+    $this->actingAs($member)->get($path)->assertNotFound();
 })->with(['/admin/members', '/admin/loan-types', '/employee/members', '/employee/loan-types']);
 
 test('employees cannot open the admin pages', function (string $path) {
     $employee = User::factory()->create(['role' => 'employee']);
 
-    $this->actingAs($employee)->get($path)->assertForbidden();
+    $this->actingAs($employee)->get($path)->assertNotFound();
 })->with(['/admin/members', '/admin/loan-types']);
 
 test('guests are redirected to login', function (string $path) {

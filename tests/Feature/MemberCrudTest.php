@@ -203,7 +203,7 @@ test('members cannot manage members', function (string $method, string $path) {
     $memberUser = User::factory()->create(['role' => 'member']);
     $member = Member::factory()->create();
 
-    $this->actingAs($memberUser)->call($method, str_replace('{id}', (string) $member->member_id, $path), memberFormInput())->assertForbidden();
+    $this->actingAs($memberUser)->call($method, str_replace('{id}', (string) $member->member_id, $path), memberFormInput())->assertNotFound();
     expect(Member::count())->toBe(1);
 })->with([
     ['GET', '/admin/members/create'],
