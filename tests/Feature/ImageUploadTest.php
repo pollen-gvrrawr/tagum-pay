@@ -17,8 +17,8 @@ function newAccountInput(array $overrides = [])
         'email' => 'lorna@example.com',
         'role' => 'employee',
         'acc_status' => 'active',
-        'password' => 'secret-pass',
-        'password_confirmation' => 'secret-pass',
+        'password' => 'SecretPass1',
+        'password_confirmation' => 'SecretPass1',
     ], $overrides);
 }
 

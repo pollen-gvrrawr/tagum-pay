@@ -24,6 +24,8 @@ class ResetUserPassword implements ResetsUserPasswords
     {
         Validator::make($input, [
             'password' => $this->passwordRules(),
+        ], [
+            'password.regex' => 'The password must have at least one uppercase letter and one number.',
         ])->validate();
 
         $user->forceFill([

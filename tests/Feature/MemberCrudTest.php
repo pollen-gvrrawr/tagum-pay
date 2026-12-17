@@ -82,6 +82,7 @@ test('the member form is validated', function (array $input, string $field) {
     'missing first name' => [['first_name' => ''], 'first_name'],
     'missing last name' => [['last_name' => ''], 'last_name'],
     'bad contact number' => [['contact_no' => '12345'], 'contact_no'],
+    'name with numbers' => [['first_name' => 'Juan123'], 'first_name'],
     'missing street' => [['street' => ''], 'street'],
     'zip code not 4 digits' => [['zip_code' => '81000'], 'zip_code'],
     'unknown account' => [['user_id' => 9999], 'user_id'],

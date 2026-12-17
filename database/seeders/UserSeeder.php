@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
             'username' => 'chiika.awa.jp',
             'email' => 'chii123@examplemail.com',
             'email_verified_at' => now(),
-            'password' => Hash::make('password'),
+            'password' => Hash::make('TagumAdmin1'),
             'role' => 'admin',
             'acc_status' => 'active',
         ]);
@@ -31,7 +31,7 @@ class UserSeeder extends Seeder
             'username' => 'penelope.dlsrys',
             'email' => 'penelope.delosreyes@examplemail.com',
             'email_verified_at' => now(),
-            'password' => Hash::make('password'),
+            'password' => Hash::make('TagumMember1'),
             'role' => 'member',
             'acc_status' => 'active',
         ]);
@@ -42,7 +42,7 @@ class UserSeeder extends Seeder
             'username' => 'ong.jeremiah',
             'email' => 'jeo.ong@tagumpay.com',
             'email_verified_at' => now(),
-            'password' => Hash::make('password'),
+            'password' => Hash::make('TagumEmployee1'),
             'role' => 'employee',
             'acc_status' => 'active',
         ]);

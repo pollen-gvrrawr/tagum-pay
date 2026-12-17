@@ -230,7 +230,7 @@
                                                  spellcheck="false"
                                                  aria-invalid="{{ $errors->has('username') ? 'true' : 'false' }}"
                                                  aria-describedby="username-hint" />
-                                        <p id="username-hint" class="mt-1 text-xs text-gray-500">3–50 characters: letters, numbers, - and _.</p>
+                                        <p id="username-hint" class="mt-1 text-xs text-gray-500">3–50 characters: letters, numbers, dots, - and _.</p>
                                         <x-input-error for="username" class="mt-1.5" />
                                     </div>
                                     <div>
@@ -252,7 +252,7 @@
                                                  autocomplete="new-password"
                                                  aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
                                                  aria-describedby="password-hint" />
-                                        <p id="password-hint" class="mt-1 text-xs text-gray-500">At least 8 characters.</p>
+                                        <p id="password-hint" class="mt-1 text-xs text-gray-500">At least 8 characters, with one uppercase letter and one number.</p>
                                         <x-input-error for="password" class="mt-1.5" />
                                     </div>
                                     <div>
