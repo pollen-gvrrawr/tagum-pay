@@ -80,3 +80,19 @@ test('profile username cannot have spaces or symbols', function (string $usernam
         ->call('updateProfileInformation')
         ->assertHasErrors(['username' => 'regex']);
 })->with(['maria clara', 'maria@clara']);
+
+test('a profile with a 3 letter username can be saved', function () {
+    $this->actingAs($user = User::factory()->create(['username' => 'ong']));
+
+    Livewire::test(UpdateProfileInformationForm::class)
+        ->set('state', [
+            'first_name' => 'Jeremiah',
+            'last_name' => 'Ong',
+            'username' => 'ong',
+            'email' => $user->email,
+        ])
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    expect($user->fresh()->first_name)->toBe('Jeremiah');
+});

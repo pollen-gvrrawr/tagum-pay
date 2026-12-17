@@ -144,7 +144,7 @@
                         <x-input id="password" name="password" type="password"
                                  class="mt-1.5 block w-full {{ $errors->has('password') ? $errorClasses : '' }}" :required="! $editing" minlength="8" autocomplete="new-password"
                                  aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}" aria-describedby="password-hint" />
-                        <p id="password-hint" class="mt-1 text-xs text-brand-600">At least 8 characters.</p>
+                        <p id="password-hint" class="mt-1 text-xs text-brand-600">At least 8 characters, with one uppercase letter and one number.</p>
                         <x-input-error for="password" class="mt-1.5" />
                     </div>
                     <div>
