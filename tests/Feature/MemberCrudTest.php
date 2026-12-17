@@ -82,6 +82,7 @@ test('the member form is validated', function (array $input, string $field) {
     'missing first name' => [['first_name' => ''], 'first_name'],
     'missing last name' => [['last_name' => ''], 'last_name'],
     'bad contact number' => [['contact_no' => '12345'], 'contact_no'],
+    'contact number in +63 format' => [['contact_no' => '+639171234567'], 'contact_no'],
     'name with numbers' => [['first_name' => 'Juan123'], 'first_name'],
     'missing street' => [['street' => ''], 'street'],
     'zip code not 4 digits' => [['zip_code' => '81000'], 'zip_code'],
@@ -122,11 +123,11 @@ test('staff can edit a member and keep their linked account', function (string $
         ->assertSee(['Save Changes', $member->first_name, User::find($member->user_id)->username]);
 
     $this->actingAs($staff)
-        ->put("/{$role}/members/{$member->member_id}", memberFormInput(['contact_no' => '+639181112222', 'user_id' => $member->user_id]))
+        ->put("/{$role}/members/{$member->member_id}", memberFormInput(['contact_no' => '09181112222', 'user_id' => $member->user_id]))
         ->assertRedirect(route("{$role}.members.edit", $member));
 
     $member->refresh();
-    expect($member->contact_no)->toBe('+639181112222')
+    expect($member->contact_no)->toBe('09181112222')
         ->and($member->street)->toBe('Apitong Street')
         ->and(Log::where('action', "Updated member #{$member->member_id}")->exists())->toBeTrue();
 })->with(['admin', 'employee']);
