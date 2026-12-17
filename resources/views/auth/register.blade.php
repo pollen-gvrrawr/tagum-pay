@@ -117,7 +117,7 @@
                                                  title="11-digit PH mobile number starting with 09, e.g. 09171234567"
                                                  aria-invalid="{{ $errors->has('contact_no') ? 'true' : 'false' }}"
                                                  aria-describedby="contact_no-hint" />
-                                        <p id="contact_no-hint" class="mt-1 text-xs text-gray-500">11-digit PH mobile number starting with 09, e.g. 09171234567.</p>
+                                        <p id="contact_no-hint" class="mt-1 text-xs text-gray-500">11-digit PH mobile number</p>
                                         <x-input-error for="contact_no" class="mt-1.5" />
                                     </div>
                                 </div>

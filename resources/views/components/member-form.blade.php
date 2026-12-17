@@ -68,7 +68,7 @@
                              class="mt-1.5 block w-full" required inputmode="tel" placeholder="09171234567"
                              pattern="09[0-9]{9}" maxlength="11" title="11-digit PH mobile number starting with 09, e.g. 09171234567"
                              aria-invalid="{{ $errors->has('contact_no') ? 'true' : 'false' }}" aria-describedby="contact_no-hint" />
-                    <p id="contact_no-hint" class="mt-1 text-xs text-brand-600">11-digit PH mobile number starting with 09, e.g. 09171234567.</p>
+                    <p id="contact_no-hint" class="mt-1 text-xs text-brand-600">11-digit PH mobile number</p>
                     <x-input-error for="contact_no" class="mt-1.5" />
                 </div>
             </section>
